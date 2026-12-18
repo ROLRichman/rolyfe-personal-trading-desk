@@ -1,0 +1,12 @@
+{
+  "title": "RO’Lyfe Market Brief Test Watchlist",
+  "updated": "2026-12-17",
+  "symbols": [
+    "NVDA",
+    "AMD",
+    "QQQ",
+    "SPY"
+  ],
+  "purpose": "Market briefing test only; not trade signals or orders.",
+  "notes": "Preserve all existing user watchlists. Suggested focus: NVDA momentum; AMD semiconductor confirmation; QQQ Nasdaq direction; SPY broad market confirmation. Use VWAP, EMA 20/50/200, RSI, MACD and volume. Verify live prices independently."
+}
