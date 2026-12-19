@@ -141,3 +141,77 @@ body.desk-chart-focus #primaryChartPanel .chart-canvas-wrap{height:clamp(340px,6
 #futuresBiasPanel select{width:100%;max-width:100%}
 @media(max-width:700px){#futuresBiasPanel .rol-fb-controls,#futuresBiasPanel .rol-fb-summary{grid-template-columns:minmax(0,1fr)}#futuresBiasPanel .rol-fb-controls label:nth-child(2){grid-column:auto}}
 @media(max-width:420px){#futuresBiasPanel .rol-fb-frames{grid-template-columns:minmax(0,1fr)}#futuresBiasPanel .rol-futures-bias{padding:11px}.chart-view-actions button{flex:1 1 43%}}
+
+/* QA pass: compact quote, independently scrolling drawer and mobile results. */
+.desk-tool-row{grid-template-columns:minmax(0,1fr) auto}
+#deskInstrumentQuick{min-height:44px}
+#deskAcademySlot{position:relative;z-index:0;isolation:isolate}
+#instrumentFloater{position:fixed;inset:auto max(12px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) auto;z-index:55;width:auto;max-width:calc(100% - 24px);padding:3px;border-radius:999px;background:#10251c;box-shadow:0 5px 18px #0007;align-items:center}
+#instrumentFloater .instrument-float-kicker,#instrumentFloater .instrument-float-main small{display:none}
+#instrumentFloater .instrument-float-main{display:flex;align-items:center;padding:8px 11px;min-height:44px}
+#instrumentFloater .instrument-float-mainline{gap:9px;flex-wrap:nowrap;white-space:nowrap}
+#instrumentFloater .instrument-float-mainline b,#instrumentFloater .instrument-float-mainline strong{font-size:13px;overflow-wrap:normal}
+#instrumentFloatBrowse{width:44px;min-height:44px;border-radius:50%;font-size:14px}
+body.instrument-picker-open #instrumentFloater,body.desk-nav-open #instrumentFloater{visibility:hidden;pointer-events:none}
+.desk-authenticated .main{padding-bottom:80px}
+#deskNavBackdrop,#deskNavClose{display:none}
+.brand-mark{display:flex;align-items:center;justify-content:center;flex-shrink:0;white-space:nowrap;gap:0}
+.sidebar{z-index:180;max-height:100dvh;overflow-y:auto;overscroll-behavior:contain}
+.sidebar .nav-list,.sidebar .sidebar-bottom,.sidebar .brand{flex-shrink:0}
+.chart-quick-watch{margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:10px}
+.chart-quick-watch summary{color:var(--green);min-height:32px;cursor:pointer}
+.chart-quick-watch select,#quickWatchSymbol{width:100%}
+#quickWatchSymbol{margin:8px 0}
+#chartPresetLocal[aria-pressed=true]{border-color:#83f3b7;color:#b9f9d3}
+#tradingViewChartPanel{min-width:0}
+.desk-tv-widget{width:100%;height:clamp(410px,65dvh,730px);min-width:0;display:flex;flex-direction:column}
+.desk-tv-widget .tradingview-widget-container__widget{flex:1;min-height:0;width:100%}
+.desk-tv-widget .tradingview-widget-copyright{flex:none;position:static!important;min-height:30px;padding:6px;white-space:normal}
+#primaryChartPanel[data-chart-view="tradingview"] :is(.chart-toolbar,.chart-status,.chart-interaction-hint,.chart-theme-row,.chart-canvas-wrap,.chart-indicator-panes,#chartReplay,#futurePlanNotebook,.market-insight-grid,#chartFootnote,#zoomIn,#zoomOut,#zoomReset,#addStudyChart){display:none!important}
+#primaryChartPanel[data-chart-view="tradingview"] .chart-selects .chart-control:not(:first-child){display:none}
+body.desk-chart-focus .desk-tv-widget{height:clamp(420px,72dvh,900px)}
+#scannerStatus,#rlUniverseStatus{overflow-wrap:anywhere;white-space:normal}
+#watchlistCollapse>summary{margin-bottom:6px}
+#scannerPanel td,#rlUniversePanel td,.fundamental-table-wrap td{height:auto;min-height:0;vertical-align:top;line-height:1.45}
+#scannerPanel .empty-cell,#rlUniversePanel .empty-cell{padding:12px;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.tv-news-widget{display:flex;flex-direction:column;gap:8px;height:auto!important;min-height:0!important}
+.tv-news-widget .tradingview-widget-container__widget{height:520px!important;min-height:520px;flex:none;position:relative}
+.tv-news-attribution{position:static!important;line-height:1.45;white-space:normal;flex:none}
+@media(max-width:760px){
+ .desk-tool-row{grid-template-columns:minmax(0,1fr)}
+ .sidebar{inset:0 auto 0 0;width:min(320px,calc(100% - 30px));height:100dvh;max-height:100dvh;overflow-y:auto;z-index:180}
+ #deskNavClose{display:block;align-self:flex-end;margin:0 0 12px}
+ #deskNavBackdrop:not([hidden]){display:block;position:fixed;inset:0;z-index:170;width:100%;height:100%;max-width:none;border:0;background:#0009}
+ body.desk-nav-open{overflow:hidden}
+ body.desk-nav-open #deskSharedTools,body.desk-nav-open #deskAcademySlot{visibility:hidden}
+ .chart-selects .chart-control:nth-child(3){grid-column:1/-1}
+ #scannerPanel .table-wrap,#rlUniversePanel .table-wrap{overflow:visible}
+ #scannerPanel table,#rlUniversePanel table,#scannerPanel tbody,#rlUniversePanel tbody{display:block;width:100%;min-width:0;white-space:normal}
+ #scannerPanel thead,#rlUniversePanel thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #scannerPanel tbody tr,#rlUniversePanel tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;padding:10px 0;border-bottom:1px solid var(--line);height:auto;min-height:0}
+ #scannerPanel td,#rlUniversePanel td{display:block;min-width:0;max-width:100%;padding:6px 0;border:0;white-space:normal;overflow-wrap:anywhere;font-size:12px}
+ #scannerPanel td:before,#rlUniversePanel td:before{display:block;color:var(--muted);font-size:10px;line-height:1.4}
+ #scannerPanel td:nth-child(1):before,#rlUniversePanel td:nth-child(1):before{content:"SYMBOL"}
+ #scannerPanel td:nth-child(2):before{content:"PRICE"}
+ #scannerPanel td:nth-child(3):before{content:"RSI 14"}
+ #scannerPanel td:nth-child(4):before{content:"REL VOL"}
+ #scannerPanel td:nth-child(5):before{content:"MACD HIST"}
+ #scannerPanel td:nth-child(6):before{content:"ADX 14"}
+ #scannerPanel td:nth-child(7):before{content:"VWAP"}
+ #scannerPanel td:nth-child(8):before{content:"SMA 20"}
+ #scannerPanel td:nth-child(9):before{content:"SMA 50"}
+ #scannerPanel td:nth-child(10):before{content:"SMA 200"}
+ #rlUniversePanel td:nth-child(2){grid-column:1/-1}
+ #rlUniversePanel td:nth-child(2):before{content:"RL STATUS"}
+ #rlUniversePanel td:nth-child(3):before{content:"DIRECTION"}
+ #rlUniversePanel td:nth-child(4):before{content:"RULE SCORE"}
+ #rlUniversePanel td:nth-child(5):before{content:"RSI 14"}
+ #rlUniversePanel td:nth-child(6):before{content:"LAST CANDLE (UTC)"}
+ #scannerPanel td:last-child,#rlUniversePanel td:last-child,#scannerPanel td[colspan],#rlUniversePanel td[colspan]{grid-column:1/-1}
+ #scannerPanel td[colspan]:before,#rlUniversePanel td[colspan]:before{content:none}
+ #scannerPanel .table-action,#rlUniversePanel .table-action{width:100%}
+ .tv-news-widget .tradingview-widget-container__widget{height:480px!important;min-height:480px}
+}
+
+#futuresBiasPanel .rol-fb-controls button{min-height:44px;white-space:normal}
+#instrumentFloater .instrument-float-mainline strong{font-variant-numeric:tabular-nums}
