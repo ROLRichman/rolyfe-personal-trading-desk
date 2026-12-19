@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="execution.css">
   <link rel="stylesheet" href="setup-library.css">
   <link rel="stylesheet" href="tradingview-news.css">
-  <link rel="stylesheet" href="desk-layout.css">
+  <link rel="stylesheet" href="desk-layout.css?v=20261219-3">
 </head>
 <body>
   <section class="auth-gate" id="authGate">
@@ -91,9 +91,22 @@
       <button type="button" data-scan-preset="sector"><b>06</b><span>Sector / Theme<small>Choose from the scanner</small></span>↗</button>
       <p>These launch the existing Watchlist Scanner. No scanner or watchlist settings are replaced.</p>
     </aside>
-        <div id="deskJamalSlot"></div>
+          <div class="instrument-floater" id="instrumentFloater" hidden>
+    <button type="button" class="instrument-float-main" id="instrumentFloatOpen" aria-haspopup="dialog" aria-expanded="false" aria-controls="instrumentPicker">
+      <span class="instrument-float-kicker">ACTIVE INSTRUMENT</span>
+      <span class="instrument-float-mainline"><b id="instrumentFloatSymbol">Choose symbol</b><strong id="instrumentFloatPrice">—</strong></span>
+      <small id="instrumentFloatChange">Stocks · ETFs · Crypto · 126 symbols</small>
+    </button>
+    <button type="button" class="instrument-float-search" id="instrumentFloatBrowse" aria-label="Browse symbols">▴</button>
+  </div>
+<div id="deskJamalSlot"></div>
+        <div class="desk-guide-actions"><button type="button" class="secondary-btn" id="deskGuideToggle" aria-pressed="false">Atlas Follow Along: Off</button></div>
       </section>
 
+      <section class="desk-coach" id="deskCoach" hidden aria-label="Atlas follow along">
+        <div class="desk-coach-head"><b>✳ Atlas · Follow Along</b><span><button type="button" class="text-button" id="deskGuideReturn" hidden>Return to guide ↗</button><button type="button" class="text-button" id="deskGuideStop" hidden>Exit guide ×</button></span></div>
+        <small id="deskCoachLocation"></small><p id="deskCoachHint" role="status" aria-live="polite"></p>
+      </section>
       <section class="page active" id="view-overview">
         <div class="welcome-row">
           <div><div class="eyebrow">YOUR MARKET. YOUR METHOD.</div><h1>Trading command center<span>.</span></h1><p class="subhead">Research with intention. Plan with discipline. Execute in simulation.</p></div>
@@ -259,22 +272,22 @@
                 <div><div class="eyebrow">RO’LYFE · CHART PLANNING</div><h2 id="futurePlanTitle">Future Bars &amp; Trade Bracket</h2><p>Build a visual Buy / Sell plan from the historical candle selected by replay.</p></div>
                 <button class="future-plan-close" id="futurePlanClose" type="button" aria-label="Close future bars popup">×</button>
               </div>
-              <div class="future-plan-context" id="futurePlanContext">Select a symbol and historical candle to build a plan.</div>
+              <div class="future-plan-context" id="futurePlanContext">Select a symbol and historical candle to build a plan.</div><p class="desk-inline-hint" id="futureGuideHint" role="status">Choose a direction, entry, stop and first target. Future bars visualize your example, not future market prices.</p>
               <div class="future-plan-fields">
                 <label>DIRECTION
                   <select id="futurePlanSide"><option value="Long">BUY / LONG</option><option value="Short">SELL / SHORT</option></select>
                 </label>
                 <label>PRACTICE MODE
-                  <select id="futurePracticeMode"><option value="shares">Shares / spot price levels</option><option value="options">Options · underlying trigger study</option></select>
+                  <select id="futurePracticeMode"><option value="shares">Shares / spot</option><option value="options">Options · study</option></select>
                 </label>
                 <label>SETUP SCENARIO
                   <select id="futurePlanScenario"><option value="RL Pullback / Reclaim">RL Pullback / Reclaim</option><option value="Breakout / Retest">Breakout / Retest</option><option value="Rejection / Fade">Rejection / Fade</option><option value="Trend Continuation">Trend Continuation</option><option value="Range Reversal">Range Reversal</option><option value="Other / Observation">Other / Observation</option></select>
                 </label>
                 <label>ENTRY · OPTIONAL
-                  <input id="futurePlanEntry" type="number" min="0.000001" step="any" inputmode="decimal" placeholder="Blank = selected candle close">
+                  <input id="futurePlanEntry" type="number" min="0.000001" step="any" inputmode="decimal" placeholder="Default: candle close">
                 </label>
                 <label>STOP · OPTIONAL
-                  <input id="futurePlanStop" type="number" min="0.000001" step="any" inputmode="decimal" placeholder="Your invalidation price">
+                  <input id="futurePlanStop" type="number" min="0.000001" step="any" inputmode="decimal" placeholder="Invalidation price">
                 </label>
                 <label>TARGET 1 · OPTIONAL
                   <input id="futurePlanTarget1" type="number" min="0.000001" step="any" inputmode="decimal" placeholder="First scale / target">
@@ -502,7 +515,11 @@
         <details class="panel market-library-panel" id="rlLearningGuide">
           <summary><span><b>Atlas · RL step-by-step guide</b><small>Example, explanation, positioning and simulated execution</small></span><span class="guide-summary-action">Start learning</span></summary>
           <p class="subhead">Education only. The guide uses fictional prices and conditional scenarios; no recommendations, predictions or broker orders.</p>
+          <div class="guide-instrument-controls">
+          <label class="field-label"><span>STUDY INSTRUMENT</span><select id="rlGuideSymbol"><option value="">Choose instrument</option></select></label>
+          <label class="field-label"><span>TIMEFRAME</span><select id="rlGuideInterval"><option value="1m">1m</option><option value="5m">5m</option><option value="15m">15m</option><option value="30m">30m</option><option value="1h">1h</option><option value="2h">2h</option><option value="4h">4h</option><option value="1d" selected>Daily</option><option value="1w">Weekly</option><option value="1mo">Monthly</option></select></label></div>
           <label class="field-label"><span>FICTIONAL EXAMPLE DIRECTION</span><select id="rlGuideSide"><option value="Long">Long example</option><option value="Short">Short example</option></select></label>
+          <div id="rlGuideSteps" class="rl-guide-steps" aria-label="Lesson checkpoints"><button type="button">1 · Symbol</button><button type="button">2 · Trend</button><button type="button">3 · Entry</button><button type="button">4 · Risk</button><button type="button">5 · Replay</button><button type="button">6 · Practice</button><button type="button">7 · Journal</button></div>
           <p class="data-footnote" id="rlGuideProgress"></p><h3 id="rlGuideTitle"></h3><p id="rlGuideDescription"></p>
           <p id="rlGuideExample" class="data-footnote"></p>
           <div class="rl-level-grid" id="rlGuideLevels"></div>
@@ -593,27 +610,21 @@
   </div>
 
   <datalist id="marketSymbolSuggestions"></datalist>
-  <div class="instrument-floater" id="instrumentFloater" hidden>
-    <button type="button" class="instrument-float-main" id="instrumentFloatOpen" aria-haspopup="dialog" aria-expanded="false" aria-controls="instrumentPicker">
-      <span class="instrument-float-kicker">ACTIVE INSTRUMENT</span>
-      <span class="instrument-float-mainline"><b id="instrumentFloatSymbol">Choose symbol</b><strong id="instrumentFloatPrice">—</strong></span>
-      <small id="instrumentFloatChange">Stocks · ETFs · Crypto · 126 symbols</small>
-    </button>
-    <button type="button" class="instrument-float-search" id="instrumentFloatBrowse" aria-label="Browse symbols">▴</button>
-  </div>
   <div class="instrument-picker-backdrop" id="instrumentPickerBackdrop" hidden>
     <section class="instrument-picker" id="instrumentPicker" role="dialog" aria-modal="true" aria-labelledby="instrumentPickerTitle">
       <header class="instrument-picker-head"><div><div class="eyebrow">RO’LYFE GLOBAL SYMBOL ENGINE</div><h2 id="instrumentPickerTitle">Select instrument</h2><p>One active symbol follows you across the desk.</p></div><button type="button" id="instrumentPickerClose" aria-label="Close symbol picker">×</button></header>
       <div class="instrument-picker-controls">
+        <label class="instrument-quick-choice"><span>CHOOSE INSTRUMENT</span><select id="instrumentQuickSelect"><option value="">Choose a stock or other instrument</option></select></label>
         <label><span>SEARCH SYMBOL / NAME</span><input id="instrumentSearch" type="search" placeholder="NVDA, Apple, Bitcoin…"></label>
-        <label><span>ASSET TYPE</span><select id="instrumentAssetFilter"><option value="all">All instruments</option><option value="Stock">Stocks</option><option value="ETF">ETFs</option><option value="Crypto">Crypto</option></select></label>
+        <label><span>ASSET TYPE</span><select id="instrumentAssetFilter"><option value="all">All instruments</option><option value="Stock">Stocks</option><option value="ETF">ETFs</option><option value="Crypto">Crypto</option><option value="Futures">Futures contracts</option></select></label>
         <label><span>SECTOR / THEME</span><select id="instrumentSectorFilter"><option value="all">All sectors & themes</option></select></label>
       </div>
-      <div class="instrument-sector-intro"><b>SECTOR / THEME BREAKDOWN</b><span>126 symbols · expand a group to browse</span></div>
-      <div class="instrument-picker-results" id="instrumentPickerResults"></div>
       <div class="instrument-picker-selected">
         <div class="instrument-selected-heading"><div><small>SELECTED INSTRUMENT</small><b id="instrumentSelectedSymbol">No instrument selected</b></div><strong id="instrumentSelectedPrice">—</strong></div>
         <p id="instrumentSelectedMeta">Choose a symbol to load provider price details and sync it to the desk.</p>
+        <div class="instrument-picker-actions instrument-primary-actions"><button type="button" class="primary-btn" id="instrumentChartOpen">Open chart ↗</button><button type="button" class="secondary-btn" id="instrumentScanSelected">Scan selected ↗</button></div>
+        <p class="desk-inline-hint" id="instrumentGuideHint" role="status">Choose a symbol. Open its chart or scan historical data without changing the rest of the desk.</p>
+        <details class="instrument-level-details"><summary>Price levels &amp; paper planner</summary>
         <div class="instrument-price-levels">
           <label>Execution side<select id="instrumentQuoteSide"><option value="buy">BUY / LONG · ASK</option><option value="sell">SELL / SHORT · BID</option></select></label>
           <label>Limit / entry price<input id="instrumentLimitPrice" type="number" min="0" step="any" placeholder="Provider ask / bid"></label>
@@ -621,15 +632,17 @@
           <label>Target level<input id="instrumentTargetPrice" type="number" min="0" step="any" placeholder="Set your target"></label>
         </div>
         <div class="instrument-picker-actions"><button type="button" class="primary-btn" id="instrumentApplyPlan">Apply to trade planner</button><button type="button" class="secondary-btn" id="instrumentAddWatchlist">Add to My Watchlist</button><button type="button" class="text-button" id="instrumentOpenExecution">Open execution desk ↗</button></div>
-        <small class="instrument-risk-note">Price levels are planning inputs only. Quotes remain provider-dependent; no order is sent to a broker.</small>
+        <small class="instrument-risk-note">Price levels are planning inputs only. Quotes remain provider-dependent; no order is sent to a broker.</small></details>
       </div>
+      <div class="instrument-sector-intro"><b>SECTOR / THEME BREAKDOWN</b><span>Expand to browse or scan a whole sector</span></div>
+      <div class="instrument-picker-results" id="instrumentPickerResults"></div>
     </section>
   </div>
-  <aside class="atlas-panel" id="atlasPanel" aria-label="Atlas assistant" aria-modal="false" hidden><div class="atlas-head"><div><b>✳ Atlas Universal</b><small>RO’Lyfe Trading Co-Pilot</small></div><button id="atlasClose" aria-label="Close Atlas">×</button></div><div class="atlas-tools"><button type="button" id="atlasExecute" class="atlas-tool-primary">▶ Guided Review</button><button type="button" id="atlasFollow" class="atlas-tool-toggle" aria-pressed="false">Follow Along: Off</button><button type="button" id="atlasVoice" class="atlas-tool-toggle" aria-pressed="false">🎙 Talk to Atlas</button><button type="button" id="atlasSpeak" class="atlas-tool-toggle" aria-pressed="true">🔊 Voice: On</button></div><div class="atlas-voice-controls"><label>ASSISTANT MODE<select id="atlasMode"><option value="coach">Trading Coach</option><option value="analyst">Market Analyst</option><option value="professor">Professor · Explain step by step</option></select></label><label>DEVICE VOICE<select id="atlasVoiceSelect" data-no-translate="true"><option value="auto">Automatic · match page language</option></select></label><label class="atlas-volume-label"><span>VOICE VOLUME <output id="atlasVoiceVolumeValue">65%</output></span><input id="atlasVoiceVolume" type="range" min="0" max="100" step="5" value="65"></label><div class="atlas-playback-actions"><button type="button" id="atlasReplay">↻ Replay last reply</button><button type="button" id="atlasStop">■ Stop voice</button></div></div><div class="atlas-body" id="atlasConversation" aria-live="polite"><div class="atlas-message" data-no-translate="true">Atlas AI is ready. Ask about the selected instrument, chart, verified quotes, indicators or your risk plan.</div><div class="atlas-message muted" data-no-translate="true">Research and paper-planning only. Atlas does not place brokerage orders.</div></div><form class="atlas-form" id="atlasForm"><input id="atlasInput" maxlength="2400" placeholder="Ask Atlas about your setup…" aria-label="Ask Atlas" required><button type="submit" id="atlasSend">Send</button></form><div class="atlas-foot"><span id="atlasStatus">ATLAS LOCAL GUIDE · CLOUD AI PAUSED</span><small id="atlasVoiceStatus">Voice features depend on browser and device support.</small></div></aside>
+  <aside class="atlas-panel" id="atlasPanel" aria-label="Atlas assistant" aria-modal="false" hidden><div class="atlas-head"><div><b>✳ Atlas Universal</b><small>RO’Lyfe Trading Co-Pilot</small></div><button id="atlasClose" aria-label="Close Atlas">×</button></div><div class="atlas-tools"><button type="button" id="atlasExecute" class="atlas-tool-primary">▶ Guided Review</button><button type="button" id="atlasFollow" class="atlas-tool-toggle" aria-pressed="false">Follow Along: Off</button><button type="button" id="atlasVoice" class="atlas-tool-toggle" aria-pressed="false">🎙 Talk to Atlas</button><button type="button" id="atlasSpeak" class="atlas-tool-toggle" aria-pressed="true">🔊 Voice: On</button></div><div class="atlas-location"><small id="atlasLocation"></small><p id="atlasControlHint"></p></div><div class="atlas-voice-controls"><label>ASSISTANT MODE<select id="atlasMode"><option value="coach">Trading Coach</option><option value="analyst">Market Analyst</option><option value="professor">Professor · Explain step by step</option></select></label><label>DEVICE VOICE<select id="atlasVoiceSelect" data-no-translate="true"><option value="auto">Automatic · match page language</option></select></label><label class="atlas-volume-label"><span>VOICE VOLUME <output id="atlasVoiceVolumeValue">65%</output></span><input id="atlasVoiceVolume" type="range" min="0" max="100" step="5" value="65"></label><div class="atlas-playback-actions"><button type="button" id="atlasReplay">↻ Replay last reply</button><button type="button" id="atlasStop">■ Stop voice</button></div></div><div class="atlas-body" id="atlasConversation" aria-live="polite"><div class="atlas-message" data-no-translate="true">Atlas AI is ready. Ask about the selected instrument, chart, verified quotes, indicators or your risk plan.</div><div class="atlas-message muted" data-no-translate="true">Research and paper-planning only. Atlas does not place brokerage orders.</div></div><form class="atlas-form" id="atlasForm"><input id="atlasInput" maxlength="2400" placeholder="Ask Atlas about your setup…" aria-label="Ask Atlas" required><button type="submit" id="atlasSend">Send</button></form><div class="atlas-foot"><span id="atlasStatus">ATLAS LOCAL GUIDE · CLOUD AI PAUSED</span><small id="atlasVoiceStatus">Voice features depend on browser and device support.</small></div></aside>
   <script src="shared/futures-bias.js?v=20261124-1"></script>
   <script src="shared/futures-bias-widget.js?v=20261124-2"></script>
   <script src="shared/atlas-local.js?v=20261124-1"></script>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=20261219-3"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
@@ -644,7 +657,7 @@
   <script type="module" src="setup-library.js"></script>
   <script src="tradingview-news.js" defer></script>
 
-<script src="https://rolrichman.github.io/rolyfe-emg/mister-l-launcher.js?v=1" defer></script>
-<script src="desk-layout.js" defer></script>
+<!-- Academy opens its original full page; no remote floating launcher on the desk. -->
+<script src="desk-layout.js?v=20261219-3" defer></script>
 <script>(()=>{"use strict";if(document.getElementById("rolJamalDock"))return;const U="https://agent.jotform.com/019bdd1fe57172838101dccf3612b1e9e787",embed=U+"?embedMode=iframe&autofocus=0&background=1&shadow=1";const dock=document.createElement("details");dock.id="rolJamalDock";dock.innerHTML='<summary>✦ Ask Jamal</summary><p>Separate assistant. Do not share passwords or sensitive financial information.</p><div class="rj-actions"><button type="button" data-rj="start">Open Jamal here</button><button type="button" data-rj="close" hidden>Close conversation</button><a href="'+U+'" target="_blank" rel="noopener noreferrer">Open separately ↗</a></div><p data-rj="status" role="status"></p><iframe title="Jamal — RO’Lyfe assistant" hidden allow="fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>';const style=document.createElement("style");style.textContent="#rolJamalDock{box-sizing:border-box;min-width:0;max-width:100%;margin:12px 0;padding:12px;border:1px solid currentColor;border-radius:12px}#rolJamalDock summary{cursor:pointer;font-weight:700}#rolJamalDock .rj-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#rolJamalDock button{min-height:44px}#rolJamalDock iframe{display:block;width:100%;height:clamp(420px,75dvh,850px);border:0;border-radius:10px;background:#fff}#rolJamalDock [hidden]{display:none!important}";document.head.append(style);const host=document.getElementById("deskJamalSlot");if(host)host.append(dock);const frame=dock.querySelector("iframe"),status=dock.querySelector("[data-rj=status]"),close=dock.querySelector("[data-rj=close]");function stop(){frame.removeAttribute("src");frame.hidden=true;close.hidden=true;status.textContent="Conversation closed."}function open(){dock.open=true;if(!navigator.onLine){status.textContent="Jamal needs an internet connection. You can still use your local tools.";return}if(!frame.hasAttribute("src"))frame.src=embed;frame.hidden=false;close.hidden=false;status.textContent="Use the separate link if this conversation does not load."}dock.querySelector("[data-rj=start]").onclick=open;close.onclick=()=>{stop();dock.open=false};dock.addEventListener("toggle",()=>{if(!dock.open&&frame.hasAttribute("src"))stop()});document.addEventListener("click",e=>{const a=e.target.closest?.("a[href]");if(!a||dock.contains(a)||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;try{const u=new URL(a.href);if((u.hostname==="agent.jotform.com"||u.hostname==="www.jotform.com")&&u.pathname.endsWith("/019bdd1fe57172838101dccf3612b1e9e787")){e.preventDefault();open();dock.scrollIntoView({block:"start",behavior:"smooth"})}}catch{}});window.addEventListener("pagehide",stop);window.ROLYFE_JAMAL={open:()=>{open();dock.scrollIntoView({block:"start",behavior:"smooth"})},close:()=>{stop();dock.open=false}}})();</script></body>
 </html>

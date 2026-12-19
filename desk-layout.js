@@ -35,6 +35,7 @@
   dockAcademy();
   // Shared tools are inserted on window load. The provider's original handlers are retained.
   window.addEventListener("load", dockSharedTools, { once: true });
+  new MutationObserver(dockSharedTools).observe(document.body,{childList:true,subtree:true});
   function bindPreset(inputId, presetId) {
     const input = $(inputId), preset = $(presetId);
     if (!input || !preset) return;
