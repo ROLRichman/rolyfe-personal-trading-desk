@@ -223,3 +223,5 @@ body.desk-chart-focus .main{padding-bottom:80px!important}
 #instrumentFloater .instrument-float-mainline strong{font-size:13px}
 #scannerPanel .scanner-actions select{width:100%;max-width:none}
 @media(max-width:420px){#scannerPanel .scanner-actions{display:grid;grid-template-columns:1fr}#scannerPanel .scanner-actions button{width:100%}}
+
+.health-gauge{background:conic-gradient(var(--health-color,var(--green)) var(--health-angle),#20382d 0)}
