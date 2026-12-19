@@ -146,3 +146,22 @@ The future candles are schematic bars derived from the user's entry, first targe
 
 Future Bars notes are saved locally in this browser for the signed-in user (up to 200 plans). They are not currently synced between devices or shared as a common notebook. Every person using a shared desk can create their own private local practice notes in their browser. Do not place account passwords, financial account numbers or other sensitive details in the notes.
 \n\n## Chart Intelligence upgrade in progress\n\nThe dedicated `feature/chart-intelligence-atlas-core` branch introduces five glow themes and chart crosshair/OHLC inspection. The PR will be reviewed and tested before any deployment. Further staged work includes interactive price-level placement, indicator-reference audits and Atlas Core local guidance.\n
+
+## Session-only consolidated watchlist import
+
+In Watchlists → Import & reconcile watchlists, choose a consolidated RO’Lyfe master JSON export (schema version 1). The importer preserves original watchlist membership, checks exact symbols and inferred asset categories against the current market library, and separates flagged and unsupported instruments. Exact matches are not proof of current security identity. Other equity/ETF candidates are an explicit opt-in view; review them before requesting data. The scanner uses batches of up to 20 symbols without raising the existing saved-favorites cap. Select a batch, then press Run scan to request market data. The import does not save the file to storage, add favorites, sync it to Supabase, or send it to the broker. Scan requests do transmit the selected symbols to the existing authenticated provider endpoint. Imported data are cleared on account change, reload, or Clear imported data; use nonsensitive export files only. No broker credentials or actual export are in this repository.
+
+The scanner displays RSI, relative volume, MACD histogram, ADX, VWAP and SMA 20/50/200 position when returned by the provider. A position is not a crossover alert. Missing fields remain unavailable. Earnings entries remain manual and futures use the existing separate provider-backed workspace; no new scheduled monitoring or Schwab connectivity is implied.
+
+Unit tests: `node --test tests/schwab-watchlist.test.mjs`.
+
+
+## RL chart, setup universe and Atlas guided practice
+
+The primary chart has explicit Standard and RO’Lyfe RL presets. Personal Execution can dock the same active-symbol chart directly above its paper planning panels; it restores the chart to Watchlists when navigating away. This uses the original chart state, indicators, historical replay, RL checklist and setup builder, not a second rule engine or a separate price feed. The underlying price is not an option premium. Futures use the separate contract risk planner and the underlying-unit RL setup builder will not size futures contracts.
+
+Watchlists → RL Setup Universe provides manual five-symbol batches from the 126-instrument public library, favorites, or the selected imported batch. The scanner uses the same original RL Pullback calculation on provider-returned OHLCV only; it needs at least 200 valid bars. It labels historical candle time, incomplete history and provider errors. The score measures rule confluence and is not a probability. Partial and delayed candles may change the read. Launching a scan requests data; it does not submit orders, buy or sell instructions, subscriptions or background alerts.
+
+Personal Execution → Atlas step-by-step guide offers seven educational steps, fictional long/short examples with R-multiple illustrations, chart/replay and paper-workspace navigation, and an explicit Ask Atlas button in Professor mode. The guide is readable without cloud AI and does not autofill examples in tickets, place orders or promise returns. No private export, broker credentials or account details are committed.
+
+Tests: `node --test tests/rl-universe.test.mjs tests/rl-learning.test.mjs tests/schwab-watchlist.test.mjs`. Live authentication, browser layout, the provider's entitlement/candle coverage, and Atlas end-to-end responses still need verification before deployment.
