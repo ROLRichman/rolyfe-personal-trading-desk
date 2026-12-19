@@ -25,7 +25,7 @@
     if(main)main.inert=open;
     if(open)close.focus();
   }
-  function closeDrawer(){sidebar.classList.remove("open");if(mobile.matches)menu.focus();}
+  function closeDrawer(){sidebar.classList.remove("open");syncDrawer();if(mobile.matches)menu.focus();}
   new MutationObserver(syncDrawer).observe(sidebar,{attributes:true,attributeFilter:["class"]});
   backdrop.addEventListener("click",closeDrawer);close.addEventListener("click",closeDrawer);
   document.addEventListener("keydown",event=>{if(event.key==="Escape"&&sidebar.classList.contains("open"))closeDrawer();});
