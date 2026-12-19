@@ -225,3 +225,62 @@ body.desk-chart-focus .main{padding-bottom:80px!important}
 @media(max-width:420px){#scannerPanel .scanner-actions{display:grid;grid-template-columns:1fr}#scannerPanel .scanner-actions button{width:100%}}
 
 .health-gauge{background:conic-gradient(var(--health-color,var(--green)) var(--health-angle),#20382d 0)}
+
+/* Guided workspace: in-flow tools, reliable drawer stacking and single-scroll picker. */
+#deskSharedTools #rol-global-tools{position:static!important;inset:auto!important;z-index:auto!important;transform:none!important;max-width:100%!important}
+#deskSharedTools #rol-global-tools .rol-global-content{position:static!important;inset:auto!important;transform:none!important;width:100%!important;max-width:100%!important}
+#deskSharedTools #rol-global-tools .rol-global-accessibility{min-width:0!important}
+#deskAcademySlot #deskAcademyFallback{position:static!important;inset:auto!important;transform:none!important;white-space:normal}
+#sidebar .brand-mark,.auth-gate .brand-mark{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;white-space:nowrap!important;flex-wrap:nowrap!important;line-height:1}
+#sidebar .brand-mark span,.auth-gate .brand-mark span{display:inline!important}
+.instrument-picker{display:block!important;overflow-y:auto!important;overscroll-behavior:contain;max-height:min(92dvh,900px);height:auto}
+.instrument-picker-head{position:sticky;top:0;z-index:3;background:#10241a;align-items:center}
+.instrument-picker-head>button{flex:none;min-width:44px;min-height:44px}
+.instrument-picker-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+.instrument-picker-controls .instrument-quick-choice,.instrument-picker-controls label:nth-child(2){grid-column:1/-1}
+.instrument-picker-controls select{width:100%;font-family:inherit!important}
+.instrument-picker-results{overflow:visible!important;max-height:none!important;min-height:0!important;padding-bottom:18px}
+.instrument-picker-selected{overflow:visible!important;max-height:none!important;min-height:0!important}
+.instrument-picker .instrument-selected-heading b{overflow-wrap:anywhere;line-height:1.3}
+.instrument-primary-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.instrument-primary-actions button{width:100%;white-space:normal!important;text-align:center}
+.instrument-group-scan{display:block;width:calc(100% - 16px);margin:8px;min-height:44px}
+.instrument-level-details{margin-top:10px;padding:9px;border:1px solid var(--line);border-radius:9px}
+.instrument-level-details summary{cursor:pointer;color:var(--green);font-weight:650}
+.instrument-level-details[open] summary{margin-bottom:10px}
+.desk-inline-hint,.atlas-location{color:#b7e6cd;background:#10291f;border:1px solid #305a45;padding:9px 11px;border-radius:9px;line-height:1.5;font-size:13px}
+.desk-coach[hidden],#deskGuideReturn[hidden]{display:none!important}
+.desk-coach{position:sticky;top:0;z-index:30;margin:8px 0;padding:9px 12px;max-height:25dvh;overflow:auto;background:#10291f;border:1px solid #3a7455;border-radius:10px;box-shadow:0 3px 15px #0005;line-height:1.4}
+.desk-coach-head{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;color:var(--green)}
+.desk-coach small,.atlas-location small{display:block;color:#a5d6bc;font-size:11px;overflow-wrap:anywhere}
+.desk-coach p,.atlas-location p{margin:3px 0 0;font-size:13px}
+.atlas-location{margin:8px 12px}
+.desk-guide-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.guide-instrument-controls{display:grid;gap:10px;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.guide-instrument-controls select{width:100%;font-family:inherit!important}
+#futurePlanStatus:not(.is-error){color:var(--muted)}
+#futurePlanStatus.is-error{color:var(--red)}
+#futurePlanDialog{max-height:92dvh;overscroll-behavior:contain}
+#futurePlanDialog select,#futurePlanDialog input{font-family:inherit!important;max-width:100%;min-width:0}
+#futurePlanDialog .future-plan-actions{position:sticky;bottom:0;background:#0b1914;border-top:1px solid var(--line);padding:10px 0;z-index:2}
+#primaryChartPanel,#rlPullbackPanel,#chartReplay,#chartSymbol,#rlEntryPrice,#entryPrice,#scannerPanel,#rlLearningGuide,#execOptionsChainPanel,#futuresRiskPanel,#execCryptoSpotPanel{scroll-margin-top:22dvh}
+body.desk-nav-open :is(#rol-global-tools,#rolMisterLLauncher,#instrumentFloater,#atlasPanel,#deskCoach,#deskSharedTools,#deskAcademySlot){display:none!important}
+@media(max-width:760px){
+  #sidebar{z-index:9000!important;background:#081510!important}
+  #deskNavBackdrop:not([hidden]){z-index:8999!important}
+  body.desk-nav-open .main{visibility:hidden!important}
+  #instrumentFloater:not([hidden]){position:static!important;inset:auto!important;transform:none!important;z-index:auto!important;width:100%;max-width:100%;justify-content:space-between;box-shadow:none;border-radius:10px}
+  .desk-authenticated .main,body.desk-chart-focus .main{padding-bottom:24px!important}
+  .instrument-picker{border-radius:14px 14px 0 0;max-height:94dvh}
+  .instrument-picker-controls{gap:8px;padding:12px}
+  .instrument-picker-controls select{padding:8px;font-size:14px!important}
+  .guide-instrument-controls{grid-template-columns:minmax(0,1fr)}
+  #futurePlanDialog .future-plan-actions{padding-bottom:max(10px,env(safe-area-inset-bottom))}
+  #futurePlanDialog .future-plan-actions button{white-space:normal;min-height:44px}
+  #primaryChartPanel .chart-selects{grid-template-columns:minmax(0,1fr)}
+  #primaryChartPanel .chart-selects .chart-control{grid-column:1/-1}
+}
+.rl-guide-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(94px,1fr));gap:6px;margin:12px 0}
+.rl-guide-steps button{background:#0c2017;color:#b1cdbf;border:1px solid #315841;border-radius:8px;min-height:44px;white-space:normal;font-weight:650;font-size:12px;padding:6px}
+.rl-guide-steps button.active{color:#092015;background:#82eab0;border-color:#82eab0}
+.desk-coach-head span{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
