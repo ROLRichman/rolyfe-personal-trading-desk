@@ -3,6 +3,7 @@ import { calculateMarketHealth, calculateRLPullback, normalizeCashFlowReports } 
 import { buildFuturePlanBars, validateFutureBarPlan } from "./future-bars.js";
 import { normalizeFuturesBars } from "./shared/futures-chart-adapter.js";
 import { MARKET_LIBRARY, MARKET_LIBRARY_COUNTS, MARKET_SECTOR_GROUPS } from "./market-library.js";
+import { mountSchwabImport, indicatorPosition } from "./schwab-watchlist.js";
 
 (() => {
   const SUPABASE_URL = "https://ykmdyfbklvuoseqdjnxy.supabase.co";
@@ -15,6 +16,7 @@ import { MARKET_LIBRARY, MARKET_LIBRARY_COUNTS, MARKET_SECTOR_GROUPS } from "./m
   const $ = (id) => document.getElementById(id);
   let userId = null, session = null, watchlist = [], journal = [], calendarEvents = [], currentPlan = null;
   let cloudReady = false, loadingUserId = null, loadedUserId = null;
+  let importedScanBatch = [], schwabImport = null, scannerEpoch = 0, scannerAbort = null;
   let syncQueue = Promise.resolve();
   const knownCloud = { watchlist: new Set(), journal: new Set(), calendar: new Set() };
   const quoteCache = new Map();
@@ -173,6 +175,12 @@ import { MARKET_LIBRARY, MARKET_LIBRARY_COUNTS, MARKET_SECTOR_GROUPS } from "./m
     const nextUserId = nextSession?.user?.id || null;
     session = nextSession;
     if (nextUserId !== userId) {
+      schwabImport?.clear();
+      scannerEpoch++;
+      scannerAbort?.abort();
+      if ($("runScanner")) { $("runScanner").disabled=false; $("runScanner").textContent="Run scan"; }
+      if ($("scannerBody")) $("scannerBody").innerHTML='<tr><td colspan="11" class="empty-cell">Choose a scan universe and run a scan.</td></tr>';
+      if ($("scannerStatus")) $("scannerStatus").textContent="Choose a scan universe and run a scan.";
       userId = nextUserId;
       const savedFuturePlans = nextUserId ? store.get("futureBarPlans", []) : [];
       futureBarPlans = Array.isArray(savedFuturePlans) ? savedFuturePlans : [];
@@ -472,6 +480,7 @@ import { MARKET_LIBRARY, MARKET_LIBRARY_COUNTS, MARKET_SECTOR_GROUPS } from "./m
     const select=$("scanAsset");if(!select)return;
     const current=select.value||"watchlist";
     select.innerHTML='<option value="watchlist">My Watchlist</option><option value="all">Full symbol universe · '+MARKET_LIBRARY_COUNTS.total+'</option><option value="stocks">All stocks + ETFs · '+MARKET_LIBRARY_COUNTS.stocks+'</option><option value="etfs">ETFs only · 7</option><option value="crypto">All crypto · '+MARKET_LIBRARY_COUNTS.crypto+'</option>'+MARKET_SECTOR_GROUPS.map(group=>'<option value="sector:'+safe(group.id)+'">'+safe(group.label)+' · '+group.symbols.length+'</option>').join("");
+    if (importedScanBatch.length) select.append(new Option("Imported batch · "+importedScanBatch.length+" symbols","imported"));
     select.value=[...select.options].some(option=>option.value===current)?current:"watchlist";
   }
   function quoteTimestampLabel(value) {
@@ -629,6 +638,29 @@ import { MARKET_LIBRARY, MARKET_LIBRARY_COUNTS, MARKET_SECTOR_GROUPS } from "./m
     if(! $("instrumentLimitPrice").value && quote && !quote.error)$("instrumentLimitPrice").value=String(quote.price);
     $("instrumentApplyPlan").click();
   });
+  schwabImport = mountSchwabImport({
+    root: $("schwabImportPanel"), library: MARKET_LIBRARY_ITEMS, isSignedIn: () => Boolean(userId),
+    onBatch: items => {
+      clearImportedScan();
+      importedScanBatch = items;
+      renderScannerOptions();
+      $("scanAsset").value = "imported";
+      $("scannerStatus").textContent = "Imported batch selected. Run scan to send only these symbols to the existing data provider.";
+      $("scannerPanel").scrollIntoView({ behavior:"smooth", block:"start" });
+    },
+    onClear: clearImportedScan
+  });
+  function clearImportedScan() {
+    const wasImported = $("scanAsset").value === "imported" || importedScanBatch.length > 0;
+    importedScanBatch = [];
+    if (wasImported) {
+      scannerEpoch++; scannerAbort?.abort();
+      $("runScanner").disabled=false; $("runScanner").textContent="Run scan";
+      $("scannerBody").innerHTML='<tr><td colspan="11" class="empty-cell">Imported batch cleared. Choose a scan universe.</td></tr>';
+      $("scannerStatus").textContent="Imported batch cleared.";
+    }
+    renderScannerOptions();
+  }
   renderScannerOptions();
   renderSymbolSuggestions();
   renderInstrumentPicker();
@@ -1651,7 +1683,9 @@ import { MARKET_LIBRARY, MARKET_LIBRARY_COUNTS, MARKET_SECTOR_GROUPS } from "./m
   async function runScanner() {
     const universe=$("scanAsset").value;
     const groups=[];
-    if(universe.startsWith("sector:")){
+    if(universe==="imported"){
+      if(importedScanBatch.length)groups.push({assetClass:"stocks",items:[...importedScanBatch],label:"Imported equity/ETF batch"});
+    }else if(universe.startsWith("sector:")){
       const sector=MARKET_SECTOR_GROUP_BY_ID.get(universe.slice(7));
       if(sector)groups.push({assetClass:sector.assetClass,items:sector.symbols.map(symbol=>MARKET_LIBRARY_BY_SYMBOL.get(symbol)).filter(Boolean),label:sector.label});
     }else if(universe==="watchlist"){
@@ -1671,31 +1705,39 @@ import { MARKET_LIBRARY, MARKET_LIBRARY_COUNTS, MARKET_SECTOR_GROUPS } from "./m
     }
     const totalRequested=groups.reduce((sum,group)=>sum+group.items.length,0);
     if(!totalRequested){$("scannerStatus").textContent="Your personal watchlist is empty. Add favorites or choose an RTIC library universe.";return;}
+    const scanOwner=userId, epoch=++scannerEpoch;
+    scannerAbort?.abort(); const controller=new AbortController(); scannerAbort=controller;
+    const currentScan=()=>epoch===scannerEpoch && scanOwner===userId;
     $("runScanner").disabled=true;$("runScanner").textContent="Scanning…";
     $("scannerStatus").textContent="Requesting verified Tickerbot scan data for "+totalRequested+" symbols…";
-    $("scannerBody").innerHTML='<tr><td colspan="8" class="empty-cell">Scanner is running. Results will appear here when the provider responds.</td></tr>';
+    $("scannerBody").innerHTML='<tr><td colspan="11" class="empty-cell">Scanner is running. Results will appear here when the provider responds.</td></tr>';
     try{
       const {data:{session:active}}=await supabase.auth.getSession();
       if(!active?.access_token)throw new Error("Your secure session expired. Sign in again to scan.");
+      if(!currentScan())return;
       const allResults=[],notFound=[];
       for(const group of groups){
         const symbols=group.items.map(tickerbotSymbol);
         for(let start=0;start<symbols.length;start+=100){
           const batch=symbols.slice(start,start+100);
           const url=MARKET_DATA_URL+"?provider=tickerbot-scan&asset_class="+group.assetClass+"&symbols="+encodeURIComponent(batch.join(","))+"&limit="+batch.length;
-          const response=await fetch(url,{headers:{"apikey":SUPABASE_PUBLISHABLE_KEY,"Authorization":"Bearer "+active.access_token,"Accept":"application/json"}});
+          const response=await fetch(url,{signal:controller.signal,headers:{"apikey":SUPABASE_PUBLISHABLE_KEY,"Authorization":"Bearer "+active.access_token,"Accept":"application/json"}});
           const payload=await response.json();
+          if(!currentScan())return;
           if(!response.ok)throw new Error(payload.error||"Tickerbot scanner returned HTTP "+response.status);
-          if(Array.isArray(payload.results))allResults.push(...payload.results);
+          if(Array.isArray(payload.results))allResults.push(...payload.results.filter(row=>universe!=="imported"||batch.includes(String(row.ticker||row.symbol||"").toUpperCase())));
           if(Array.isArray(payload.notFound))notFound.push(...payload.notFound);
         }
       }
       const fmt=value=>value===null||value===undefined||value===""?"—":Number.isFinite(Number(value))?Number(value).toFixed(2):safe(String(value));
+      if(!currentScan())return;
       const rows=[...allResults].sort((a,b)=>Number(b.relative_volume||0)-Number(a.relative_volume||0));
       $("scannerBody").innerHTML=rows.length?rows.map(item=>{
         const ticker=String(item.ticker||item.symbol||"—");
-        return '<tr><td><b>'+safe(ticker)+'</b></td><td>'+fmt(item.price)+'</td><td>'+fmt(item.rsi_14)+'</td><td>'+fmt(item.relative_volume)+'</td><td>'+fmt(item.macd_histogram)+'</td><td>'+fmt(item.adx_14)+'</td><td>'+((item.above_vwap===true)?"YES":(item.above_vwap===false)?"NO":"—")+'</td><td><button type="button" class="table-action" data-scan-chart="'+safe(ticker)+'">Chart ↗</button></td></tr>';
-      }).join(""):'<tr><td colspan="8" class="empty-cell">The provider returned no scan matches for these symbols.</td></tr>';
+        const chartAvailable=universe!=="imported"||Boolean(getMarketItem(ticker));
+        const vwap=indicatorPosition(item,"vwap")==="—"?indicatorPosition(item,"day_vwap"):indicatorPosition(item,"vwap");
+        return '<tr><td><b>'+safe(ticker)+'</b></td><td>'+fmt(item.price)+'</td><td>'+fmt(item.rsi_14)+'</td><td>'+fmt(item.relative_volume)+'</td><td>'+fmt(item.macd_histogram)+'</td><td>'+fmt(item.adx_14)+'</td><td>'+safe(vwap)+'</td><td>'+safe(indicatorPosition(item,"sma_20"))+'</td><td>'+safe(indicatorPosition(item,"sma_50"))+'</td><td>'+safe(indicatorPosition(item,"sma_200"))+'</td><td>'+(chartAvailable?'<button type="button" class="table-action" data-scan-chart="'+safe(ticker)+'">Chart ↗</button>':'Not in chart library')+'</td></tr>';
+      }).join(""):'<tr><td colspan="11" class="empty-cell">The provider returned no scan matches for these symbols.</td></tr>';
       $("scannerStatus").textContent="Tickerbot returned "+rows.length+" rows from "+totalRequested+" requested symbols · "+notFound.length+" not found · "+new Date().toLocaleTimeString()+" request time. Provider timestamps and indicator coverage vary.";
       $("scannerBody").querySelectorAll("[data-scan-chart]").forEach(button=>button.addEventListener("click",()=>{
         const raw=button.dataset.scanChart;
@@ -1704,9 +1746,10 @@ import { MARKET_LIBRARY, MARKET_LIBRARY_COUNTS, MARKET_SECTOR_GROUPS } from "./m
         openChartForSymbol(match?.symbol||raw);
       }));
     }catch(error){
-      $("scannerBody").innerHTML='<tr><td colspan="8" class="empty-cell">'+safe(error.message||"Scanner did not return verified results.")+'</td></tr>';
+      if(!currentScan())return;
+      $("scannerBody").innerHTML='<tr><td colspan="11" class="empty-cell">'+safe(error.message||"Scanner did not return verified results.")+'</td></tr>';
       $("scannerStatus").textContent="Scan not completed. No estimated scan results were displayed.";
-    }finally{$("runScanner").disabled=false;$("runScanner").textContent="Run scan";}
+    }finally{if(currentScan()){$("runScanner").disabled=false;$("runScanner").textContent="Run scan";scannerAbort=null;}}
   }
   $("runScanner").addEventListener("click",runScanner);
 
