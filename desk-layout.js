@@ -11,13 +11,26 @@
     const launch = host?.shadowRoot?.getElementById("launch");
     if (!host || !slot || !launch) return; // Keep the ordinary Academy link if external script fails.
     const style = document.createElement("style");
-    style.textContent = ":host{display:flex!important;flex:1;min-width:0;width:100%}#launch{position:static!important;inset:auto!important;transform:none!important;white-space:normal!important;box-sizing:border-box;min-height:44px;width:100%;font:700 13px/1.2 system-ui;padding:8px 10px;border-radius:10px;box-shadow:0 0 9px #14b8a626}";
+    style.textContent = ":host{display:flex!important;flex:1;min-width:0;width:100%}#launch{position:static!important;z-index:auto!important;inset:auto!important;transform:none!important;white-space:normal!important;box-sizing:border-box;min-height:44px;width:100%;font:700 13px/1.2 system-ui;padding:8px 10px;border-radius:10px;box-shadow:0 0 9px #14b8a626}";
     host.shadowRoot.append(style);
     host.classList.add("desk-academy-mounted");
     launch.textContent = "Stock Academy";
     slot.append(host);
     $("deskAcademyFallback").hidden = true;
   }
+  const sidebar=$("sidebar"),menu=$("menuToggle"),backdrop=$("deskNavBackdrop"),close=$("deskNavClose"),main=document.querySelector(".main"),mobile=window.matchMedia("(max-width:760px)");
+  function syncDrawer(){
+    const open=mobile.matches&&sidebar.classList.contains("open");
+    backdrop.hidden=!open;menu.setAttribute("aria-expanded",String(open));document.body.classList.toggle("desk-nav-open",open);
+    if(main)main.inert=open;
+    if(open)close.focus();
+  }
+  function closeDrawer(){sidebar.classList.remove("open");if(mobile.matches)menu.focus();}
+  new MutationObserver(syncDrawer).observe(sidebar,{attributes:true,attributeFilter:["class"]});
+  backdrop.addEventListener("click",closeDrawer);close.addEventListener("click",closeDrawer);
+  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&sidebar.classList.contains("open"))closeDrawer();});
+  mobile.addEventListener("change",()=>{if(!mobile.matches)sidebar.classList.remove("open");syncDrawer();});
+  syncDrawer();
   dockSharedTools();
   dockAcademy();
   // Shared tools are inserted on window load. The provider's original handlers are retained.
