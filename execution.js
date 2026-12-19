@@ -346,6 +346,7 @@ import { calculateFuturesRisk } from "./shared/futures-risk.js";
     if(futures){
       const product=detail.productCode||/^(ES|NQ|YM|RTY|CL)/.exec(activeSymbol)?.[1]||"ES";
       if(["ES","NQ","YM","RTY","CL"].includes(product))$("futuresRiskProduct").value=product;
+      $("futuresRiskSize").value="mini";
       renderFuturesRisk();
       setStatus("FUTURES CONTRACT · "+activeSymbol+" · provider history drives the chart; use the futures risk planner below. No broker order is routed.");
     }else if(crypto){

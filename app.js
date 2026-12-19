@@ -6,6 +6,7 @@ import { MARKET_LIBRARY, MARKET_LIBRARY_COUNTS, MARKET_SECTOR_GROUPS } from "./m
 import { mountSchwabImport, indicatorPosition } from "./schwab-watchlist.js";
 import { universePage, evaluateRLUniverseBars, normalizeRLBars } from "./rl-universe.js";
 import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
+import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
 
 (() => {
   const SUPABASE_URL = "https://ykmdyfbklvuoseqdjnxy.supabase.co";
@@ -18,11 +19,11 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
   const $ = (id) => document.getElementById(id);
   let userId = null, session = null, watchlist = [], journal = [], calendarEvents = [], currentPlan = null;
   let cloudReady = false, loadingUserId = null, loadedUserId = null;
-  let importedScanBatch = [], schwabImport = null, scannerEpoch = 0, scannerAbort = null;
+  let importedScanBatch = [], schwabImport = null, scannerEpoch = 0, scannerAbort = null, historyScanOffset=0;
   let executionChartOpen=true, chartLoadEpoch=0, chartLoadAbort=null, rlUniversePage=0, rlUniverseEpoch=0, rlUniverseAbort=null, rlUniverseResults=[], rlGuideStep=0;
   let syncQueue = Promise.resolve();
   const knownCloud = { watchlist: new Set(), journal: new Set(), calendar: new Set() };
-  const quoteCache = new Map();
+  const quoteCache = new Map(), futuresCloseCache=new Map();
   const watchlistSignals = new Map();
   let watchlistSignalsRetrievedAt = null;
   const MARKET_LIBRARY_ITEMS = [...MARKET_LIBRARY.stocks, ...MARKET_LIBRARY.crypto];
@@ -32,6 +33,7 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
   let replayIndex = -1, replayTimer = null, fundamentalsCache = new Map(), currentFundamentals = null, chartZoom = 1, chartPanOffset = 0;
   let studyBars = [], studySymbolValue = "", studyIntervalValue = "1d", studyStyleValue = "candles";
   let activeInstrumentSymbol = "", plannerEntryAutoFilled = true;
+  let chartViewMode="rl";
   let rlPullbackEnabled = true, rlPullbackSetup = null, currentRLPullback = null;
   let futureBarPlans = [], futureEditingPlanId = null;
   const store = {
@@ -115,7 +117,7 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
     $("appShell").hidden = !isAuthenticated;
     $("atlasToggle").hidden = !isAuthenticated;
     $("instrumentFloater").hidden = !isAuthenticated;
-    if (!isAuthenticated) { closeInstrumentPicker(); setChartFocus(false); }
+    if (!isAuthenticated) { closeInstrumentPicker(); setChartFocus(false); clearTradingView($("tradingViewChartHost")); }
     document.documentElement.classList.toggle("desk-authenticated", isAuthenticated);
   }
   async function loadUserData() {
@@ -300,18 +302,33 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
   }
   $("authForm").addEventListener("submit", sendSignInLink);
 
+  function syncTradingView(){
+    const panel=$("tradingViewChartPanel");panel.hidden=chartViewMode!=="tradingview";
+    $("primaryChartPanel").dataset.chartView=chartViewMode;
+    if(!panel.hidden&&userId)mountTradingView($("tradingViewChartHost"),$("tradingViewChartStatus"),$("tradingViewChartLink"),getMarketItem(selectedChartSymbol),selectedInterval);
+    else clearTradingView($("tradingViewChartHost"));
+  }
   function syncRLPreset(){
-    $("chartPresetRL").setAttribute("aria-pressed",String(rlPullbackEnabled));
-    $("chartPresetStandard").setAttribute("aria-pressed",String(!rlPullbackEnabled));
-    $("rlPullbackPanel").hidden=!rlPullbackEnabled;
+    if(chartViewMode!=="tradingview")chartViewMode=rlPullbackEnabled?"rl":"native";
+    $("chartPresetRL").setAttribute("aria-pressed",String(chartViewMode==="rl"));
+    $("chartPresetStandard").setAttribute("aria-pressed",String(chartViewMode==="tradingview"));
+    $("chartPresetLocal").setAttribute("aria-pressed",String(chartViewMode==="native"));
+    $("rlPullbackPanel").hidden=chartViewMode!=="rl";
     const docked=$("primaryChartPanel").parentNode===$("executionChartSlot");
-    $("execRLChartToggle").setAttribute("aria-pressed",String(docked&&rlPullbackEnabled));
-    $("execStandardChart").setAttribute("aria-pressed",String(docked&&!rlPullbackEnabled));
+    $("execRLChartToggle").setAttribute("aria-pressed",String(docked&&chartViewMode==="rl"));
+    $("execStandardChart").setAttribute("aria-pressed",String(docked&&chartViewMode==="tradingview"));
+    syncTradingView();
   }
   function setStandardPreset(){
-    rlPullbackEnabled=false;$("indicator-rl-pullback").checked=false;
+    chartViewMode="native";rlPullbackEnabled=false;$("indicator-rl-pullback").checked=false;
     $("rlIndicatorToggle").textContent="Add RL Pullback indicator";
     syncRLPreset();redrawChartAndPanels();
+  }
+  function setTradingViewPreset(){stopReplay();chartViewMode="tradingview";syncRLPreset();}
+  function openFuturesExecution(){
+    const item=getMarketItem(selectedChartSymbol);
+    if(item?.type==="Futures"){openExecutionChart(true);return;}
+    go("markets");requestAnimationFrame(()=>$("futuresBiasPanel").scrollIntoView({behavior:"smooth",block:"start"}));
   }
   function dockExecutionChart(open){
     const panel=$("primaryChartPanel"),slot=$("executionChartSlot"),home=$("primaryChartHome"),toggle=$("execRLChartToggle");
@@ -319,13 +336,13 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
     if(open){slot.hidden=false;if(panel.parentNode!==slot)slot.append(panel);}
     else{if(panel.previousElementSibling!==home)home.after(panel);slot.hidden=true;}
     $("execChartBackTicket").hidden=!open;
-    toggle.setAttribute("aria-pressed",String(open&&rlPullbackEnabled));
-    $("execStandardChart").setAttribute("aria-pressed",String(open&&!rlPullbackEnabled));
+    toggle.setAttribute("aria-pressed",String(open&&chartViewMode==="rl"));
+    $("execStandardChart").setAttribute("aria-pressed",String(open&&chartViewMode==="tradingview"));
     $("execCloseChart").hidden=!open;
   }
   function openExecutionChart(rl=true){
     executionChartOpen=true;go("execution");
-    if(rl)enableRLPullbackIndicator();else setStandardPreset();
+    if(rl)enableRLPullbackIndicator();else setTradingViewPreset();
     requestAnimationFrame(()=>{$("primaryChartPanel").scrollIntoView({behavior:"smooth",block:"start"});redrawChartAndPanels();});
   }
   function scrollToPaperTicket(){
@@ -395,7 +412,7 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
       }else cell.textContent="Not in chart library";
       tr.append(cell);$("rlUniverseRows").append(tr);
     }
-    if(!filtered.length){$("rlUniverseRows").innerHTML='<tr><td colspan="7" class="empty-cell">No matching results. Change the filter or run a batch.</td></tr>';}
+    if(!filtered.length){$("rlUniverseRows").innerHTML='<tr><td colspan="7" class="empty-cell">'+(rlUniverseResults.length?"No rule-confirmed results match this filter.":"Run a batch to see results.")+'</td></tr>';}
   }
   async function runRLUniverse(){
     const batch=refreshRLUniverse();if(!batch.items.length||!userId||rlUniverseAbort)return;
@@ -412,14 +429,25 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
           const url=MARKET_DATA_URL+"?provider=tickerbot&symbol="+encodeURIComponent(tickerbotSymbol(item))+"&interval="+encodeURIComponent(interval)+"&limit=500&session=all";
           const response=await fetch(url,{signal:controller.signal,cache:"no-store",headers:{"apikey":SUPABASE_PUBLISHABLE_KEY,"Authorization":"Bearer "+active.access_token,"Accept":"application/json"}});
           const payload=await response.json();if(!current())return;
-          if(!response.ok||!Array.isArray(payload.bars))throw new Error(payload.error||"Provider history unavailable");
-          const result=evaluateRLUniverseBars(payload.bars,interval);
-          rlUniverseResults.push({symbol:item.symbol,interval,signal:result.signal,status:result.classification+" · "+result.count+" bars",asOf:result.asOf});
+          if(!response.ok||!Array.isArray(payload.bars))throw new Error((payload.error||"Provider history unavailable")+(payload.providerStatus?" (HTTP "+payload.providerStatus+")":"")+(payload.fallbackError?" · "+payload.fallbackError:""));
+          let bars=payload.bars, cursor=payload.nextCursor, pages=0;
+          const seenCursors=new Set();
+          // Follow genuine provider pagination only, bounded to two extra pages.
+          while(normalizeRLBars(bars).length<200&&cursor&&pages<2&&!seenCursors.has(cursor)){
+            seenCursors.add(cursor);pages++;
+            const next=await fetch(url+"&cursor="+encodeURIComponent(cursor),{signal:controller.signal,cache:"no-store",headers:{"apikey":SUPABASE_PUBLISHABLE_KEY,"Authorization":"Bearer "+active.access_token,"Accept":"application/json"}});
+            if(!current())return;
+            if(!next.ok)break;
+            const page=await next.json();if(!Array.isArray(page.bars)||page.provider!==payload.provider)break;
+            bars=normalizeRLBars([...bars,...page.bars]);cursor=page.nextCursor;
+          }
+          const result=evaluateRLUniverseBars(bars,interval);
+          rlUniverseResults.push({symbol:item.symbol,interval,signal:result.signal,status:result.classification+" · "+result.count+(result.count<200?"/200 required":"")+" bars · "+(payload.provider||"provider"),count:result.count,asOf:result.asOf});
         }catch(error){if(!current())return;rlUniverseResults.push({symbol:item.symbol,interval,status:"Data unavailable: "+(error.message||"provider error"),signal:null,asOf:null});}
         renderRLUniverseResults();
         $("rlUniverseStatus").textContent="Processed "+rlUniverseResults.length+" of "+batch.items.length+" symbols.";
       }
-      if(current())$("rlUniverseStatus").textContent="Batch complete · "+rlUniverseResults.filter(x=>x.signal?.ready).length+" rule-confirmed · "+rlUniverseResults.filter(x=>!x.signal).length+" unavailable. Historical source only, not a trade instruction.";
+      if(current())$("rlUniverseStatus").textContent="Batch complete · "+rlUniverseResults.filter(x=>x.signal?.ready).length+" rule-confirmed · "+rlUniverseResults.filter(x=>!Number.isFinite(x.count)).length+" provider failures · "+rlUniverseResults.filter(x=>Number.isFinite(x.count)&&x.count<200).length+" insufficient history. Historical source only, not a trade instruction.";
     }catch(error){if(current())$("rlUniverseStatus").textContent=error.message||"RL scan unavailable.";}
     finally{if(current()){rlUniverseAbort=null;refreshRLUniverse();}}
   }
@@ -431,7 +459,7 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
     $("pageCrumb").textContent = ({overview:"OVERVIEW",markets:"WATCHLISTS",calendar:"CALENDAR",planner:"TRADE PLANNER",journal:"PAPER JOURNAL",execution:"PERSONAL EXECUTION",library:"SETUPS & RESOURCES"})[view] || "OVERVIEW";
     $("sidebar").classList.remove("open"); window.scrollTo({top:0,behavior:"smooth"});
     if(view==="markets"||(view==="execution"&&executionChartOpen))requestAnimationFrame(()=>{
-      redrawChartAndPanels();if(currentFundamentals)renderFundamentals(currentFundamentals);
+      if(chartViewMode==="tradingview")syncTradingView();redrawChartAndPanels();if(currentFundamentals)renderFundamentals(currentFundamentals);
       if(view==="markets"&&!$("studyChartPanel").hidden)drawStudyChart(studyBars);
     });
   }
@@ -462,7 +490,11 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
   document.addEventListener("keydown",event=>{
     if(event.key==="Escape"&&document.body.classList.contains("desk-chart-focus")&&!document.querySelector("dialog[open]")&&$("atlasPanel").hidden&&$("instrumentPickerBackdrop").hidden){setChartFocus(false);$("chartFocus").focus();}
   });
-  $("chartPresetStandard").addEventListener("click",setStandardPreset);
+  $("chartPresetStandard").addEventListener("click",setTradingViewPreset);
+  $("chartPresetLocal").addEventListener("click",setStandardPreset);
+  $("chartFuturesQuick").addEventListener("click",openFuturesExecution);
+  $("execFuturesQuick").addEventListener("click",openFuturesExecution);
+  $("chartFutureQuick").addEventListener("click",()=>{if(chartViewMode==="tradingview")enableRLPullbackIndicator();stopReplay();openFuturePlanDialog();});
   $("chartPresetRL").addEventListener("click",enableRLPullbackIndicator);
   $("execRLChartToggle").addEventListener("click",()=>openExecutionChart(true));
   $("execCloseChart").addEventListener("click",()=>{executionChartOpen=false;dockExecutionChart(false);$("execRLChartToggle").focus();});
@@ -540,7 +572,12 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
     const quoteMeta=safe(q.provider||"provider")+" · "+safe(quoteStamp);
     return {last:'<span class="quote-value"><b title="Source: '+safe(q.provider||"provider")+' · As of '+safe(quoteStamp)+'">'+price(q.price)+'</b><small>'+quoteMeta+'</small></span>',change:Number.isFinite(pct)?'<span class="'+cls+'">'+(pct>0?"+":"")+pct.toFixed(2)+'%</span>':'<span class="quote-na">—</span>'};
   }
+  function renderQuickWatchlists(){
+    for(const id of ["quickWatchSymbol","chartWatchSymbol"]){const select=$(id);select.replaceChildren(new Option(watchlist.length?"Choose a saved symbol":"No saved symbols — add one above",""));for(const item of watchlist)select.add(new Option(item.symbol+" · "+item.type,item.symbol));select.disabled=!watchlist.length;select.value=watchlist.some(item=>item.symbol===selectedChartSymbol)?selectedChartSymbol:"";}
+  }
+  for(const id of ["quickWatchSymbol","chartWatchSymbol"])$(id).addEventListener("change",event=>{if(event.target.value)selectActiveInstrument(event.target.value,{scrollToChart:true});});
   function renderWatchlist() {
+    renderQuickWatchlists();
     $("watchCount").textContent = watchlist.length + (watchlist.length === 1 ? " SYMBOL" : " SYMBOLS");
     $("metricSymbols").textContent = watchlist.length;
     const indexed=watchlist.map((item,index)=>({...item,index}));
@@ -597,7 +634,7 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
   }
   function chartOptionsMarkup(includeFutures=true) {
     const mySymbols=new Set(watchlist.map(item=>item.symbol));
-    const personal=watchlist.map(item=>'<option value="'+safe(item.symbol)+'">'+safe(item.symbol)+' · '+safe(item.type)+' · My Watchlist</option>').join("");
+    const personal=watchlist.map(item=>'<option value="'+safe(item.symbol)+'">'+safe(item.symbol)+' · '+safe(item.type)+'</option>').join("");
     const sectorGroups=MARKET_SECTOR_GROUPS.map(group=>{
       const options=group.symbols.filter(symbol=>!mySymbols.has(symbol)).map(symbol=>{
         const item=MARKET_LIBRARY_BY_SYMBOL.get(symbol);if(!item)return "";
@@ -680,9 +717,11 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
   }
   function renderActiveInstrumentQuote(item, quote) {
     if(!item)return;
-    const typeLabel=item.type==="Crypto"?"CRYPTO SPOT":item.type==="ETF"?"ETF":"STOCK";
-    $("instrumentFloatSymbol").textContent=item.displaySymbol||item.symbol;
-    $("instrumentFloatPrice").textContent=quote&&!quote.error&&Number(quote.price)>0?price(quote.price):"Price unavailable";
+    const typeLabel=item.type==="Futures"?"FUTURES":item.type==="Crypto"?"CRYPTO SPOT":item.type==="ETF"?"ETF":"STOCK";
+    $("instrumentFloatSymbol").textContent=item.displaySymbol||item.symbol;$("instrumentFloatOpen").title="Open active instrument picker";
+    const historical=item.type==="Futures"?futuresCloseCache.get(item.symbol):null;
+    $("instrumentFloatPrice").textContent=quote&&!quote.error&&Number(quote.price)>0?price(quote.price):historical?price(historical.close)+" close":"—";
+    if(historical){$("instrumentFloatOpen").title="Historical futures close · "+historical.asOf;}
     const hasBid=quote&&!quote.error&&Number.isFinite(Number(quote.bid))&&Number(quote.bid)>0;
     const hasAsk=quote&&!quote.error&&Number.isFinite(Number(quote.ask))&&Number(quote.ask)>0;
     const bidAsk=hasBid||hasAsk?"Bid "+(hasBid?price(quote.bid):"—")+" · Ask "+(hasAsk?price(quote.ask):"—"):"Bid/ask unavailable";
@@ -720,6 +759,8 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
       document.dispatchEvent(new CustomEvent("rolyfe:instrument-selected",{detail:{...item,quote,quoteOnly:false,levels:{limit:"",stop:"",target:""}}}));
     }
     renderActiveInstrumentQuote(item,quote);
+    renderQuickWatchlists();
+    if(chartViewMode==="tradingview")syncTradingView();
     const addButton=$("instrumentAddWatchlist");
     addButton.disabled=watchlist.some(x=>x.symbol===item.symbol)||watchlist.length>=20;
     addButton.textContent=watchlist.some(x=>x.symbol===item.symbol)?"Already in My Watchlist":watchlist.length>=20?"Watchlist limit reached":"Add to My Watchlist";
@@ -735,11 +776,11 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
   function selectActiveInstrument(symbol, options={}) {
     const item=marketItemForSymbol(symbol);if(!item)return;
     const changed=selectedChartSymbol!==item.symbol;
-    if(changed){rlPullbackSetup=null;renderRLPullbackSetup();}
+    if(changed){rlPullbackSetup=null;renderRLPullbackSetup();resetFundamentals();}
     selectedChartSymbol=item.symbol;
     $("chartSymbol").value=item.symbol;
     chartZoom=1;chartPanOffset=0;replayIndex=-1;stopReplay();
-    syncActiveInstrument(item,{requestQuote:true,forceQuote:true});
+    syncActiveInstrument(item,{requestQuote:item.type!=="Futures",forceQuote:true});
     try{window.dispatchEvent(new CustomEvent("rol-active-symbol-selected",{detail:{symbol:item.displaySymbol||item.symbol}}));}catch(_){}
     if(changed||!currentBars.length||options.forceReload)loadChart();
     if(options.closePicker!==false)closeInstrumentPicker();
@@ -766,10 +807,12 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
     host.querySelectorAll("[data-select-instrument]").forEach(button=>button.addEventListener("click",()=>selectActiveInstrument(button.dataset.selectInstrument,{scrollToChart:true})));
   }
   function closeInstrumentPicker() {
+    $("instrumentFloatOpen").setAttribute("aria-expanded","false");
     $("instrumentPickerBackdrop").hidden=true;
     document.body.classList.remove("instrument-picker-open");
   }
   function openInstrumentPicker() {
+    $("instrumentFloatOpen").setAttribute("aria-expanded","true");
     setAtlasOpen(false);
     document.body.classList.add("instrument-picker-open");
     $("instrumentPickerBackdrop").hidden=false;
@@ -778,6 +821,7 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
   }
   $("instrumentFloatOpen").addEventListener("click",openInstrumentPicker);
   $("instrumentFloatBrowse").addEventListener("click",openInstrumentPicker);
+  $("deskInstrumentQuick").addEventListener("click",openInstrumentPicker);
   window.addEventListener("rol-global-symbol-change",event=>{
     const item=marketItemForSymbol(event.detail?.symbol);
     if(item)selectActiveInstrument(item.symbol,{closePicker:true,scrollToChart:true});
@@ -1141,7 +1185,7 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
   let chartThemeName="emerald",chartCursor=null;
   function activeChartTheme(){return CHART_THEMES[chartThemeName]||CHART_THEMES.emerald;}
   function setChartTheme(name){chartThemeName=CHART_THEMES[name]?name:"emerald";try{localStorage.setItem("rolyfe-chart-theme",chartThemeName);}catch{};const select=$("chartTheme");if(select)select.value=chartThemeName;redrawChartAndPanels();}
-  const themeSelect=$("chartTheme");if(themeSelect){try{chartThemeName=localStorage.getItem("rolyfe-chart-theme")||"emerald";}catch{};themeSelect.value=chartThemeName;themeSelect.addEventListener("change",()=>setChartTheme(themeSelect.value));}
+  const themeSelect=$("chartTheme");if(themeSelect){try{const cachedTheme=localStorage.getItem("rolyfe-chart-theme");chartThemeName=CHART_THEMES[cachedTheme]?cachedTheme:"emerald";}catch{};themeSelect.value=chartThemeName;themeSelect.addEventListener("change",()=>setChartTheme(themeSelect.value));}
 
   function drawChart(bars) {
     const canvas = $("priceChart"); if (!canvas) return;
@@ -1294,11 +1338,11 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
     const ctx = canvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, width, height);
     ctx.fillStyle = "#08140f"; ctx.fillRect(0, 0, width, height);
     if (!bars.length) { ctx.fillStyle = "#81988c"; ctx.font = "10px DM Sans"; ctx.fillText("Waiting for provider candles", 10, 22); return; }
-    const windowRange=getChartWindow(bars.length),count=windowRange.count,offset=windowRange.start,end=windowRange.end,plotLeft = 8, plotRight = 8, plotTop = 9, plotBottom = 9;
+    const windowRange=getChartWindow(bars.length),count=windowRange.count,offset=windowRange.start,end=windowRange.end,plotLeft = 8, plotRight = levels.length?29:8, plotTop = 12, plotBottom = 12;
     const plotW = width - plotLeft - plotRight, plotH = height - plotTop - plotBottom, step = plotW / count;
     const y = value => plotTop + (max - value) / (max - min) * plotH;
     ctx.strokeStyle = "#1b3027"; ctx.lineWidth = 1; ctx.fillStyle = "#789084"; ctx.font = "8px DM Mono";
-    levels.forEach(level => { const yy = y(level); ctx.beginPath(); ctx.setLineDash([3, 4]); ctx.moveTo(plotLeft, yy); ctx.lineTo(width - plotRight, yy); ctx.stroke(); ctx.setLineDash([]); });
+    levels.forEach(level => {const yy=y(level),middle=level===50;ctx.strokeStyle=middle?"#48685d":"#8db0a1";ctx.lineWidth=middle?1:1.4;ctx.beginPath();ctx.setLineDash(middle?[3,4]:[7,4]);ctx.moveTo(plotLeft,yy);ctx.lineTo(width-plotRight,yy);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=middle?"#a4baae":"#c6e0d4";ctx.font="10px DM Mono";ctx.fillText(String(level),width-plotRight+4,yy+3);});
     for (const item of series) {
       if (histogram && item.type === "bars") {
         const zero = y(0);
@@ -1391,8 +1435,9 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
     const result=calculateMarketHealth(bars,selectedInterval);
     const score=$("healthScore"),label=$("healthLabel"),coverage=$("healthCoverage"),gauge=$("healthGauge");
     if(!score||!label||!coverage||!gauge)return;
-    if(result.score===null){score.textContent="—";label.textContent="Waiting for more candles";coverage.textContent="Load a symbol with sufficient provider data.";gauge.style.setProperty("--health-angle","0deg");$("healthSignals").innerHTML='<span>EMA alignment · RSI · MACD · VWAP · volume</span>';return;}
-    score.textContent=String(result.score);label.textContent=result.label+(result.confidence<100?" · PARTIAL DATA":"");coverage.textContent="Input coverage "+result.confidence+"% · "+selectedChartSymbol+" · "+selectedInterval;
+    if(result.score===null){score.textContent="—";gauge.style.setProperty("--health-color","#81988c");label.textContent="Waiting for more candles";coverage.textContent="Load a symbol with sufficient provider data.";gauge.style.setProperty("--health-angle","0deg");$("healthSignals").innerHTML='<span>EMA alignment · RSI · MACD · VWAP · volume</span>';return;}
+    score.textContent=String(result.score);label.textContent=result.label+(result.confidence<100?" · PARTIAL DATA":"");const asOf=dateValue(bars.at(-1).t);const mode=replayIndex>=0&&replayIndex<currentBars.length-1?"Historical replay":"Latest loaded candle";coverage.textContent="Input coverage "+result.confidence+"% · "+selectedChartSymbol+" · "+selectedInterval+" · "+mode+" · "+(Number.isFinite(asOf.getTime())?asOf.toLocaleDateString():"Date unavailable");
+    gauge.style.setProperty("--health-color",result.score>=65?"#72e6a5":result.score>=45?"#e9bd68":"#ef7777");
     gauge.style.setProperty("--health-angle",(result.score*3.6)+"deg");
     $("healthSignals").innerHTML=result.signals.map(x=>'<div class="health-signal"><span>'+safe(x.name)+'</span><b>'+safe(x.detail)+' · '+x.points+'/'+x.weight+' pts</b></div>').join("");
   }
@@ -1417,6 +1462,7 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
     rows.forEach((r,i)=>ctx.fillText(r.period.slice(0,7),left+groupW*(i+.5),h-12));
     ctx.textAlign="left";
   }
+  function resetFundamentals(){currentFundamentals=null;$("fundamentalsChart").parentElement.hidden=true;$("fundamentalsBody").closest(".table-wrap").hidden=true;$("companyDescription").textContent="Load financials to retrieve the selected company profile.";$("fundamentalStatus").textContent="No financial statements loaded for this symbol.";}
   function renderFundamentals(payload) {
     currentFundamentals=payload;
     const rows=normalizeCashFlowReports($("fundamentalPeriod")?.value==="annual"?payload.annualReports:payload.quarterlyReports);
@@ -1427,11 +1473,13 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
       $("fundamentalSymbol").textContent=meta||payload.symbol;
     } else $("fundamentalSymbol").textContent=payload.symbol+" · company profile unavailable";
     $("fundamentalsBody").innerHTML=rows.length?[...rows].reverse().map(r=>'<tr><td>'+safe(r.period)+'</td><td>'+(r.operatingCashFlow===null?"—":money(r.operatingCashFlow))+'</td><td>'+(r.capitalExpenditures===null?"—":money(r.capitalExpenditures))+'</td><td>'+(r.freeCashFlow===null?"—":money(r.freeCashFlow))+'</td></tr>').join(""):'<tr><td colspan="4" class="empty-cell">Provider returned no usable cash-flow periods.</td></tr>';
-    drawFundamentalsChart(rows.slice(-8));
+    $("fundamentalsChart").parentElement.hidden=!rows.length;$("fundamentalsBody").closest(".table-wrap").hidden=!rows.length;
+    if(rows.length)drawFundamentalsChart(rows.slice(-8));
     $("fundamentalStatus").textContent=(payload.note||"Source: "+(payload.provider||"provider")+" · Financial data availability depends on provider coverage and plan entitlement.")+(payload.retrievedAt?" · Retrieved "+dateValue(payload.retrievedAt).toLocaleString():"");
   }
   async function loadFundamentals() {
     const symbol=selectedChartSymbol;
+    if(getMarketItem(symbol)?.type==="Futures"||getMarketItem(symbol)?.type==="Crypto"){resetFundamentals();$("fundamentalStatus").textContent="Company financial statements are only available for supported stocks and ETFs.";return;}
     if(!symbol){$("fundamentalStatus").textContent="Select a stock or ETF chart symbol first.";return;}
     if(fundamentalsCache.has(symbol)){renderFundamentals(fundamentalsCache.get(symbol));return;}
     $("loadFundamentals").disabled=true;$("fundamentalStatus").textContent="Requesting company overview and cash-flow statements…";
@@ -1441,12 +1489,14 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
       const url=MARKET_DATA_URL+"?provider=alphavantage-fundamentals&symbol="+encodeURIComponent(symbol);
       const response=await fetch(url,{headers:{"apikey":SUPABASE_PUBLISHABLE_KEY,"Authorization":"Bearer "+active.access_token,"Accept":"application/json"}});
       const payload=await response.json();
+      if(symbol!==selectedChartSymbol)return;
       if(!response.ok)throw new Error(payload.error||"Company fundamentals are not available.");
       fundamentalsCache.set(symbol,payload);renderFundamentals(payload);
     }catch(error){$("fundamentalStatus").textContent=error.message||"Fundamental data is unavailable. Check Alpha Vantage access and server-side configuration.";}
     finally{$("loadFundamentals").disabled=false;}
   }
   function redrawChartAndPanels() {
+    if($("chartTheme").value!==chartThemeName)$("chartTheme").value=chartThemeName;
     const bars=replayBars();drawChart(bars);drawIndicatorPanels(bars);renderMarketHealth(bars);updateReplayUI();renderFuturePlanShelf();
   }
   $("chartStyle").addEventListener("change",()=>{chartStyle=$("chartStyle").value;redrawChartAndPanels();});
@@ -1666,7 +1716,7 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
     canvas.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=(selectedChartSymbol||"rolyfe-chart")+"-"+selectedInterval+"-snapshot.png";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},"image/png");
   });
   function enableRLPullbackIndicator() {
-    rlPullbackEnabled=true;
+    chartViewMode="rl";rlPullbackEnabled=true;
     ["ema20","ema50","ema200","vwap","rsi14","macd","stoch","hma32"].forEach(key=>{const checkbox=$("indicator-"+key);if(checkbox)checkbox.checked=true;});
     $("rlIndicatorToggle").textContent="RL Pullback indicator: ON";
     if($("indicator-rl-pullback"))$("indicator-rl-pullback").checked=true;
@@ -1803,6 +1853,8 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
     chartLoadAbort?.abort();const controller=new AbortController();chartLoadAbort=controller;
     const current=()=>owner===userId&&epoch===chartLoadEpoch&&symbolAtLoad===selectedChartSymbol&&intervalAtLoad===selectedInterval;
     stopReplay();
+    const futuresSelected=item?.type==="Futures";document.querySelectorAll("[data-interval]").forEach(button=>{button.disabled=Boolean(futuresSelected&&!["1d","4h","1h","15m","5m"].includes(button.dataset.interval));button.title=button.disabled?"This timeframe is not available in the futures feed":"";});
+    if(futuresSelected&&!["1d","4h","1h","15m","5m"].includes(selectedInterval)){selectedInterval="1d";document.querySelectorAll("[data-interval]").forEach(button=>button.classList.toggle("active",button.dataset.interval==="1d"));return loadChart();}
     currentBars=[];replayIndex=-1;redrawChartAndPanels();
     if(!item){currentBars=[];replayIndex=-1;chartPanOffset=0;$("chartStatus").textContent="Choose a symbol from your watchlist or the RTIC market library.";drawChart([]);drawIndicatorPanels([]);renderMarketHealth([]);updateReplayUI();$("fundamentalSymbol").textContent="Select a stock or ETF";return;}
     $("chartStatus").textContent="Loading "+item.symbol+" · "+selectedInterval+" candles…";
@@ -1819,11 +1871,12 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
         const bars=normalizeFuturesBars(frame?.bars);
         if(!response.ok||!bars.length){
           currentBars=[];replayIndex=-1;drawChart([]);drawIndicatorPanels([]);renderMarketHealth([]);updateReplayUI();
-          $("chartStatus").textContent=payload.error||"No verified "+selectedInterval.toUpperCase()+" futures bars returned. Check Massive Futures entitlement; no sample candles are substituted.";
+          $("chartStatus").textContent=payload.error||frame?.error||"No verified "+selectedInterval.toUpperCase()+" futures bars returned. Check Massive Futures entitlement; no sample candles are substituted.";
           $("chartFootnote").textContent="Futures source: Massive Futures · "+(payload.dataStatus||"unavailable")+" · "+(frame?.asOf||"No provider timestamp")+".";
           return;
         }
         currentBars=bars;replayIndex=currentBars.length-1;chartPanOffset=0;redrawChartAndPanels();
+        futuresCloseCache.set(item.symbol,{close:bars.at(-1).c,asOf:frame.asOf||"provider timestamp unavailable"});renderActiveInstrumentQuote(item,null);
         $("fundamentalSymbol").textContent=item.symbol+" · futures contract · company fundamentals not applicable";
         const visibleCount=Math.min(chartVisibleCount(),currentBars.length);
         $("chartStatus").textContent=item.symbol+" · "+selectedInterval.toUpperCase()+" · Showing "+visibleCount+" of "+currentBars.length+" candles · Massive Futures";
@@ -1852,7 +1905,7 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
       $("chartFootnote").textContent="Source: "+(payload.provider||"provider")+" · As of "+(payload.asOf||"provider timestamp not supplied")+" · Coverage: "+(payload.coverage||"provider response")+". Indicator overlays are calculated from returned closes.";
     }catch{if(!current())return;currentBars=[];replayIndex=-1;drawChart([]);drawIndicatorPanels([]);renderMarketHealth([]);updateReplayUI();$("chartStatus").textContent="Could not reach the secure historical-data service.";}
   }
-  $("chartSymbol").addEventListener("change",()=>{const nextSymbol=$("chartSymbol").value;if(nextSymbol!==selectedChartSymbol){rlPullbackSetup=null;renderRLPullbackSetup();}selectedChartSymbol=nextSymbol;chartPanOffset=0;chartZoom=1;currentFundamentals=null;$("companyDescription").textContent="Load financials to retrieve the selected company profile.";const selectedItem=getMarketItem(selectedChartSymbol);syncActiveInstrument(selectedItem,{requestQuote:selectedItem?.assetClass!=="futures"});loadChart();});
+  $("chartSymbol").addEventListener("change",()=>{const nextSymbol=$("chartSymbol").value;if(nextSymbol!==selectedChartSymbol){rlPullbackSetup=null;renderRLPullbackSetup();}selectedChartSymbol=nextSymbol;chartPanOffset=0;chartZoom=1;resetFundamentals();const selectedItem=getMarketItem(selectedChartSymbol);syncActiveInstrument(selectedItem,{requestQuote:selectedItem?.assetClass!=="futures"});loadChart();});
   window.addEventListener("rolyfe:load-futures-chart",event=>{
     const detail=event.detail||{},contract=String(detail.contract||detail.symbol||"").toUpperCase(),product=String(detail.product||"").toUpperCase();
     if(!/^[A-Z0-9]{3,10}$/.test(contract)||!["ES","NQ","YM","RTY","CL"].includes(product))return;
@@ -1868,8 +1921,8 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
     }
     rlPullbackSetup=null;renderRLPullbackSetup();selectedChartSymbol=contract;select.value=contract;selectedInterval="1d";chartPanOffset=0;chartZoom=1;
     document.querySelectorAll("[data-interval]").forEach(button=>button.classList.toggle("active",button.dataset.interval==="1d"));
-    syncActiveInstrument(item,{requestQuote:false});loadChart();
-    document.getElementById("chart")?.scrollIntoView({behavior:"smooth",block:"start"});
+    resetFundamentals();syncActiveInstrument(item,{requestQuote:false});
+    if(detail.destination==="execution")openExecutionChart(true);else{go("markets");enableRLPullbackIndicator();requestAnimationFrame(()=>$("primaryChartPanel").scrollIntoView({behavior:"smooth",block:"start"}));}loadChart();
   });
   document.querySelectorAll("[data-interval]").forEach(b=>b.addEventListener("click",()=>{selectedInterval=b.dataset.interval;chartPanOffset=0;chartZoom=1;document.querySelectorAll("[data-interval]").forEach(x=>x.classList.toggle("active",x===b));loadChart();}));
   $("chartRange").addEventListener("change",()=>{chartPanOffset=0;chartZoom=1;loadChart();});
@@ -1885,7 +1938,7 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
   }));
   window.addEventListener("resize",()=>{if(currentBars.length)redrawChartAndPanels();if(currentFundamentals)renderFundamentals(currentFundamentals);if(studyBars.length)drawStudyChart(studyBars);});
 
-  async function runScanner() {
+  async function runScanner(mode="live") {
     const universe=$("scanAsset").value;
     const groups=[];
     if(universe==="imported"){
@@ -1913,13 +1966,45 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
     const scanOwner=userId, epoch=++scannerEpoch;
     scannerAbort?.abort(); const controller=new AbortController(); scannerAbort=controller;
     const currentScan=()=>epoch===scannerEpoch && scanOwner===userId;
-    $("runScanner").disabled=true;$("runScanner").textContent="Scanning…";
-    $("scannerStatus").textContent="Requesting verified Tickerbot scan data for "+totalRequested+" symbols…";
+    $("scanAsset").disabled=true;$("runScanner").disabled=true;$("runScanner").textContent="Scanning…";$("runHistoricalScanner").disabled=true;$("nextHistoricalScan").disabled=true;
+    $("scannerStatus").textContent=mode==="historical"?"Requesting the next five verified daily historical series…":"Requesting verified Tickerbot scan data for "+totalRequested+" symbols…";
     $("scannerBody").innerHTML='<tr><td colspan="11" class="empty-cell">Scanner is running. Results will appear here when the provider responds.</td></tr>';
     try{
       const {data:{session:active}}=await supabase.auth.getSession();
       if(!active?.access_token)throw new Error("Your secure session expired. Sign in again to scan.");
       if(!currentScan())return;
+      if(mode==="historical"){
+        const items=groups.flatMap(group=>group.items), offset=Math.min(historyScanOffset,Math.max(0,items.length-1)), batch=items.slice(offset,offset+5);
+        const tbody=$("scannerBody");tbody.replaceChildren();
+        const fmt=n=>Number.isFinite(n)?n.toFixed(2):"—";
+        const compare=(close,avg)=>Number.isFinite(avg)?(close>avg?"Above":close<avg?"Below":"Equal"):"—";
+        let verified=0;
+        for(const item of batch){
+          if(!currentScan())return;
+          const tr=document.createElement("tr");
+          try{
+            const url=MARKET_DATA_URL+"?provider=tickerbot&symbol="+encodeURIComponent(tickerbotSymbol(item))+"&interval=1d&limit=500&session=all";
+            const res=await fetch(url,{signal:controller.signal,headers:{"apikey":SUPABASE_PUBLISHABLE_KEY,"Authorization":"Bearer "+active.access_token,"Accept":"application/json"}});
+            const payload=await res.json();if(!currentScan())return;
+            if(!res.ok||!Array.isArray(payload.bars))throw new Error((payload.error||"History unavailable")+(payload.providerStatus?" · HTTP "+payload.providerStatus:""));
+            const bars=normalizeRLBars(payload.bars);if(!bars.length)throw new Error("No valid provider bars");
+            const last=bars.at(-1),closes=bars.map(b=>b.c),volumes=bars.slice(-21,-1).map(b=>b.v);
+            const avgVolume=volumes.length===20&&volumes.every(v=>Number.isFinite(v)&&v>0)?volumes.reduce((sum,v)=>sum+v,0)/20:null;
+            const relative=Number.isFinite(last.v)&&avgVolume>0?last.v/avgVolume:null;
+            const values=[item.symbol+" · "+(payload.provider||"provider")+" · "+new Date(last.t).toISOString().slice(0,10)+" · "+bars.length+" bars",fmt(last.c),fmt(rsiSeries(closes,14).at(-1)),fmt(relative),fmt(macdSeries(closes).histogram.at(-1)),"—","—",compare(last.c,movingAverage(closes,20).at(-1)),compare(last.c,movingAverage(closes,50).at(-1)),compare(last.c,movingAverage(closes,200).at(-1))];
+            for(const value of values){const td=document.createElement("td");td.textContent=value;tr.append(td);}
+            const action=document.createElement("td"),btn=document.createElement("button");btn.type="button";btn.className="table-action";btn.textContent="Chart ↗";btn.addEventListener("click",()=>openChartForSymbol(item.symbol));action.append(btn);tr.append(action);verified++;
+          }catch(error){if(!currentScan())return;const td=document.createElement("td");td.colSpan=11;td.className="empty-cell";td.textContent=item.symbol+" · "+(error.message||"Provider history unavailable");tr.append(td);}
+          tbody.append(tr);
+          $("scannerStatus").textContent="Historical · processed "+tbody.children.length+" of "+batch.length+" symbols…";
+        }
+        if(currentScan()){
+          $("scannerStatus").textContent="Historical daily scan · "+(offset+1)+"–"+(offset+batch.length)+" of "+items.length+" selected symbols · "+verified+" verified histories. Prices are last historical closes, not live quotes. Relative volume uses the prior 20 bars; ADX/VWAP unavailable in this fallback.";
+          historyScanOffset=offset+batch.length;
+          $("nextHistoricalScan").hidden=historyScanOffset>=items.length;
+        }
+        return;
+      }
       const allResults=[],notFound=[];
       for(const group of groups){
         const symbols=group.items.map(tickerbotSymbol);
@@ -1929,7 +2014,7 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
           const response=await fetch(url,{signal:controller.signal,headers:{"apikey":SUPABASE_PUBLISHABLE_KEY,"Authorization":"Bearer "+active.access_token,"Accept":"application/json"}});
           const payload=await response.json();
           if(!currentScan())return;
-          if(!response.ok)throw new Error(payload.error||"Tickerbot scanner returned HTTP "+response.status);
+          if(!response.ok)throw new Error((payload.error||"Tickerbot scanner request failed")+" (provider HTTP "+(payload.providerStatus||response.status)+")");
           if(Array.isArray(payload.results))allResults.push(...payload.results.filter(row=>universe!=="imported"||batch.includes(String(row.ticker||row.symbol||"").toUpperCase())));
           if(Array.isArray(payload.notFound))notFound.push(...payload.notFound);
         }
@@ -1953,10 +2038,13 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
     }catch(error){
       if(!currentScan())return;
       $("scannerBody").innerHTML='<tr><td colspan="11" class="empty-cell">'+safe(error.message||"Scanner did not return verified results.")+'</td></tr>';
-      $("scannerStatus").textContent="Scan not completed. No estimated scan results were displayed.";
-    }finally{if(currentScan()){$("runScanner").disabled=false;$("runScanner").textContent="Run scan";scannerAbort=null;}}
+      $("scannerStatus").textContent="Scan not completed: "+(error.message||"Provider did not return results")+". Try a smaller batch or the RL history scan below. No estimated results.";
+    }finally{if(currentScan()){$("scanAsset").disabled=false;$("runScanner").disabled=false;$("runScanner").textContent="Run scan";$("runHistoricalScanner").disabled=false;$("nextHistoricalScan").disabled=false;scannerAbort=null;}}
   }
-  $("runScanner").addEventListener("click",runScanner);
+  $("runScanner").addEventListener("click",()=>{historyScanOffset=0;$("nextHistoricalScan").hidden=true;runScanner();});
+  $("runHistoricalScanner").addEventListener("click",()=>{historyScanOffset=0;$("nextHistoricalScan").hidden=true;runScanner("historical");});
+  $("nextHistoricalScan").addEventListener("click",()=>runScanner("historical"));
+  $("scanAsset").addEventListener("change",()=>{historyScanOffset=0;$("nextHistoricalScan").hidden=true;});
 
   const scannerPanelUrls={
     sector:"https://rolrichman.github.io/RO-Lyfe-Live-Sports-Center/?embed=market-lab",
