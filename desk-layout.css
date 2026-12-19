@@ -359,3 +359,21 @@ body.desk-nav-open :is(#rol-global-tools,#rolMisterLLauncher,#instrumentFloater,
   #atlasPanel:not([hidden]){bottom:max(8px,env(safe-area-inset-bottom));left:8px;right:8px;width:auto;max-width:none}
   .future-builder-step .future-plan-fields{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Contract-specific futures bias belongs beside the candlestick plot, not in a distant panel. */
+#chartFuturesBias[hidden]{display:none!important}
+#chartFuturesBias{--bias-color:#a5b7bd;background:#111f2a;border:1px solid #3d5360;border-left:4px solid var(--bias-color);border-radius:9px;padding:10px;margin:8px 0 5px;min-width:0}
+#chartFuturesBias[data-tone=bullish],.futures-bias-frame[data-tone=bullish]{--bias-color:#77e5a7}
+#chartFuturesBias[data-tone=bearish],.futures-bias-frame[data-tone=bearish]{--bias-color:#f58b91}
+#chartFuturesBias:is([data-tone=warning],[data-tone=mixed],[data-tone=neutral]),.futures-bias-frame:is([data-tone=warning],[data-tone=mixed],[data-tone=neutral]){--bias-color:#f0c875}
+.futures-bias-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.futures-bias-heading small{display:block;font-size:10px;letter-spacing:.06em;color:#acc6d3}
+.futures-bias-heading strong{display:block;font-size:clamp(16px,4vw,22px);color:var(--bias-color);margin-top:4px}
+.futures-bias-heading button{min-height:38px;font-size:12px;padding:6px 10px}
+.futures-bias-score{font-size:12px;color:#d3e0e5;margin:4px 0}
+.futures-bias-frames{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.futures-bias-frame{--bias-color:#a5b7bd;display:flex;flex-direction:column;align-items:center;gap:3px;background:#0b1721;border:1px solid #304550;border-radius:5px;padding:6px 2px;text-align:center;min-width:0}
+.futures-bias-frame small{font-size:11px;color:#c7d8e1}
+.futures-bias-frame b{font-size:10px;color:var(--bias-color);overflow-wrap:anywhere}
+.futures-bias-note{font-size:11px;color:#b6c9d2;line-height:1.4;margin:6px 0 0}
+@media(max-width:420px){.futures-bias-frames{grid-template-columns:repeat(3,minmax(0,1fr))}.futures-bias-frame b{font-size:11px}}
