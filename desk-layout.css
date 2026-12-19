@@ -284,3 +284,78 @@ body.desk-nav-open :is(#rol-global-tools,#rolMisterLLauncher,#instrumentFloater,
 .rl-guide-steps button{background:#0c2017;color:#b1cdbf;border:1px solid #315841;border-radius:8px;min-height:44px;white-space:normal;font-weight:650;font-size:12px;padding:6px}
 .rl-guide-steps button.active{color:#092015;background:#82eab0;border-color:#82eab0}
 .desk-coach-head span{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+
+/* Global mobile guide: compact, contextual, distinct from the workspace. */
+#deskCoach{padding:8px 10px;max-height:34dvh;overflow-y:auto;overscroll-behavior:contain;background:#10241f;border-color:#456e60;z-index:40}
+#deskCoach .desk-coach-head{display:flex;flex-wrap:nowrap;gap:6px;align-items:center}
+#deskCoach .desk-coach-head b{font-size:15px;white-space:nowrap}
+#deskCoach :is(button,.atlas-fab){position:static!important;inset:auto!important;transform:none!important;width:auto;min-width:0;min-height:36px;height:auto;padding:6px 9px;border-radius:7px;font-size:12px!important;white-space:normal;box-shadow:none}
+#deskCoach #atlasToggle[hidden],#deskCoachActive[hidden]{display:none!important}
+#deskCoach #deskGuideToggle[aria-pressed=true]{background:#22573f;color:#b1ffcf;border-color:#76e6ac}
+.desk-coach-location-row{display:flex;align-items:center;gap:6px;justify-content:space-between;margin:4px 0}
+#deskCoachLocation{font-size:12px!important;flex:1;line-height:1.28}
+#deskQuickRLChart{color:#a1f7c5;border:1px solid #56a77e;flex-shrink:0}
+.desk-jump{display:flex;align-items:center;gap:8px;font-size:11px;color:#b8d8ca}
+.desk-jump select{flex:1;width:0;min-height:37px!important;padding:6px;font-size:14px!important}
+#deskCoachActive{border-top:1px solid #39554c;margin-top:6px;padding-top:4px}
+#deskCoachHint{color:#deeee6}
+#deskCoachData{color:#a9e1cf;font-size:12px}
+.desk-guide-actions{display:flex;flex-wrap:wrap;gap:3px}
+#deskCoach .desk-guide-actions button{min-height:32px;font-size:11px!important;padding:3px 7px}
+.desk-coach-extra{margin-top:4px;color:#b8d8ca;font-size:12px}
+.desk-coach-extra summary{cursor:pointer;padding:4px 0}
+.desk-coach-extra[open] button{margin:3px}
+[data-desk-tone]{--section-tone:#75dba7;--section-tint:#10271f}
+[data-desk-tone=blue]{--section-tone:#85c8fa;--section-tint:#102433}
+[data-desk-tone=amber]{--section-tone:#efc46f;--section-tint:#2a2517}
+[data-desk-tone=violet]{--section-tone:#c4a7ff;--section-tint:#252037}
+[data-desk-tone=rose]{--section-tone:#f6a7ac;--section-tint:#302128}
+[data-desk-section]{border-top:2px solid var(--section-tone)!important;scroll-margin-top:min(35dvh,230px)}
+.desk-current-section{box-shadow:0 0 0 2px var(--section-tone,#75dba7)!important}
+.desk-panel-toggle{width:100%;display:flex!important;align-items:center;justify-content:space-between;gap:8px;background:var(--section-tint)!important;color:var(--section-tone)!important;border:1px solid color-mix(in srgb,var(--section-tone) 45%,transparent)!important;border-radius:8px;padding:10px 12px;min-height:44px;font-size:14px;text-align:left;grid-column:1/-1;margin:0 0 8px}
+.desk-panel-toggle span{font-size:11px;white-space:nowrap}
+.desk-collapsed>.desk-panel-toggle{margin:0}
+.desk-collapsible.desk-collapsed>:not(.desk-panel-toggle){display:none!important}
+.chart-mode-caption{font-size:13px;color:#a1ddba;margin:5px 0 8px}
+#priceChart,#chartSymbol,#rlEntryPrice,#entryPrice,#view-journal,#view-overview,#view-calendar,#view-library{scroll-margin-top:min(35dvh,230px)}
+#futurePlanDialog[open]{display:flex;flex-direction:column;max-height:92dvh;overflow:hidden;padding:12px}
+#futurePlanForm{display:flex;flex-direction:column;min-height:0;max-height:88dvh;gap:7px;overflow:hidden}
+#futurePlanForm .future-plan-head{flex:none;gap:8px;margin:0}
+#futurePlanForm .future-plan-head h2{font-size:clamp(18px,4.8vw,24px);margin:3px 0}
+#futurePlanForm .future-plan-head .eyebrow{font-size:10px}
+#futurePlanForm .future-plan-head p{font-size:12px;margin:0;line-height:1.35}
+#futurePlanBody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 2px 6px}
+#futurePlanForm #futureGuideHint{flex:none;font-size:12px;line-height:1.3;margin:0;padding:7px;border-radius:6px;background:#172a30;color:#b8dce4;max-height:64px;overflow:auto}
+.future-plan-context{font-size:12px!important;padding:8px!important;line-height:1.4}
+.future-builder-step{border:1px solid #675f86;border-radius:8px;margin:6px 0;padding:8px;background:#1b1927}
+.future-builder-step summary{cursor:pointer;color:#dfcfff;font-size:14px;font-weight:700;padding:5px}
+.future-builder-step .future-plan-fields{margin-top:6px;gap:7px;grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
+.future-builder-step label{font-size:11px!important;min-width:0}
+#futurePlanForm :is(input,select,textarea){font-size:16px!important;min-height:44px;padding:7px}
+.future-draft-result{font-size:13px;line-height:1.5;border:1px solid #ad8b43;border-radius:7px;background:#2b2517;color:#f7d692;padding:8px;margin:8px 0 0}
+#futurePlanDialog .future-plan-actions{position:static!important;flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:stretch;padding:7px 0 max(2px,env(safe-area-inset-bottom));background:#0b1914}
+#futurePlanDialog .future-plan-actions button{grid-column:auto;grid-row:auto;min-width:0;min-height:44px;font-size:12px!important;line-height:1.2;padding:6px}
+#futurePlanDialog .future-plan-actions #futurePlanRemove{grid-column:1/-1;min-height:32px}
+#futurePlanDialog .future-plan-actions>span,#futurePlanRemove[hidden]{display:none!important}
+#atlasPanel[hidden]{display:none!important}
+#atlasPanel:not([hidden]){display:flex!important;flex-direction:column;max-height:86dvh;overflow:hidden;padding:0}
+#atlasPanel .atlas-head{flex:none;padding:10px}
+#atlasPanel .atlas-head b{font-size:17px}
+#atlasPanel .atlas-tools{flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:7px}
+#atlasPanel .atlas-tools button{font-size:12px!important;min-height:36px;padding:5px}
+#atlasPanel .atlas-location{flex:none;margin:5px 8px;max-height:17dvh;overflow:auto;padding:7px}
+#atlasPanel .atlas-location p{font-size:12px;line-height:1.35}
+.atlas-settings{flex:none;padding:5px 10px;border-block:1px solid #315044;font-size:12px;color:#c0ddd1}
+.atlas-settings[open]{max-height:25dvh;overflow:auto}
+.atlas-settings summary{cursor:pointer}
+#atlasConversation{flex:1 1 auto;min-height:100px;overflow-y:auto;padding:8px}
+#atlasPanel .atlas-form{flex:none;padding:8px;gap:6px}
+#atlasPanel .atlas-form input{min-width:0}
+#atlasPanel .atlas-foot{flex:none;padding:5px 9px;font-size:10px}
+@media(max-width:760px){
+  #deskCoach{margin:5px 0;border-radius:8px}
+  #deskCoach .desk-coach-head b{font-size:14px}
+  #deskCoach .desk-coach-head button{font-size:11px!important}
+  #atlasPanel:not([hidden]){bottom:max(8px,env(safe-area-inset-bottom));left:8px;right:8px;width:auto;max-width:none}
+  .future-builder-step .future-plan-fields{grid-template-columns:minmax(0,1fr)}
+}
