@@ -377,3 +377,134 @@ body.desk-nav-open :is(#rol-global-tools,#rolMisterLLauncher,#instrumentFloater,
 .futures-bias-frame b{font-size:10px;color:var(--bias-color);overflow-wrap:anywhere}
 .futures-bias-note{font-size:11px;color:#b6c9d2;line-height:1.4;margin:6px 0 0}
 @media(max-width:420px){.futures-bias-frames{grid-template-columns:repeat(3,minmax(0,1fr))}.futures-bias-frame b{font-size:11px}}
+
+/* Mobile desk navigation and one global assistant. */
+#rightInstrumentToggle{font-size:12px;min-height:38px;white-space:nowrap;padding:7px 9px}
+#instrumentPickerBackdrop[hidden],#atlasToggle[hidden],.atlas-walk-card[hidden]{display:none!important}
+#instrumentPickerBackdrop:not([hidden]){display:flex!important;justify-content:flex-end;align-items:stretch;padding:0;background:#0209059e;backdrop-filter:blur(2px);z-index:9050}
+#instrumentPicker{width:min(450px,calc(100% - 14px));max-width:100%;height:100dvh!important;max-height:100dvh!important;margin:0;border-radius:14px 0 0 14px!important;border:1px solid #4a7468;overflow-y:auto!important;overscroll-behavior:contain;animation:desk-slide-in-right .2s ease-out;direction:ltr}
+@keyframes desk-slide-in-right{from{transform:translateX(100%)}to{transform:translateX(0)}}
+body.instrument-picker-open{overflow:hidden}
+#instrumentPicker .instrument-picker-head{position:sticky;top:0;padding:12px;z-index:5}
+#instrumentPicker .instrument-picker-head h2{font-size:20px;margin:3px 0}
+#instrumentPicker .instrument-picker-head p{font-size:12px;margin:0}
+#instrumentPicker .instrument-picker-head .eyebrow{font-size:10px}
+#instrumentPicker .instrument-picker-controls{gap:8px;padding:10px}
+#instrumentPicker .instrument-picker-controls label{font-size:10px;min-width:0}
+#instrumentPicker .instrument-picker-controls select,#instrumentPicker .instrument-picker-controls input{font-size:14px!important;padding:8px;min-height:44px}
+#instrumentPicker .instrument-picked-details,#instrumentPicker .instrument-picker-selected{padding:12px}
+#instrumentPicker .instrument-picker-selected p{font-size:12px;line-height:1.4}
+#instrumentPicker .instrument-picker-selected .instrument-primary-actions{gap:6px}
+#instrumentPicker .instrument-picker-selected .instrument-primary-actions button{min-height:42px;font-size:13px;white-space:normal}
+#instrumentPicker .instrument-sector-card{border:1px solid #31554b;border-radius:10px;background:#10241c;overflow:hidden;margin:8px 0}
+#instrumentPicker .instrument-sector-list{border:0!important;margin:0!important;border-radius:0;background:transparent}
+#instrumentPicker .instrument-sector-list summary{padding:10px;gap:4px;cursor:pointer}
+#instrumentPicker .instrument-sector-list summary b{font-size:14px;overflow-wrap:anywhere}
+#instrumentPicker .instrument-sector-list summary small{font-size:10px}
+#instrumentPicker .instrument-sector-card>.instrument-group-scan{display:block;width:calc(100% - 16px);margin:0 8px 8px;min-height:40px;border:1px solid #427d9a;background:#122c39;color:#abd9f7;font-size:12px;padding:6px}
+#instrumentPicker .instrument-result{min-width:0}
+#instrumentPicker .instrument-picker-results{padding:0 10px 16px}
+#instrumentPicker .instrument-sector-intro{padding:10px 12px}
+#instrumentPicker .atlas-walk-card{margin:8px 10px 0}
+#sidebar{transition:transform .22s ease}
+body.desk-nav-open .main{visibility:visible!important;pointer-events:none}
+body.desk-nav-open #deskCoach{visibility:visible!important}
+@media(min-width:761px){
+  #menuToggle{display:inline-flex!important;align-items:center;justify-content:center}
+  #sidebar{transform:translateX(-100%);width:min(320px,calc(100% - 30px));box-shadow:12px 0 35px #0008;z-index:9000!important}
+  #sidebar.open{transform:translateX(0)}
+  .main{margin-left:0!important;width:100%!important}
+  #deskNavClose{display:block}
+  #deskNavBackdrop:not([hidden]){display:block;position:fixed;inset:0;z-index:8999;width:100%;height:100%;border:0;background:#0007}
+  body.desk-nav-open{overflow:hidden}
+}
+/* Original, CSS-illustrated Atlas profile: independent of page scroll and input panels. */
+.atlas-profile-float{position:fixed!important;top:max(9px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));z-index:160;width:55px;height:64px;border-radius:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:#0c1e26f5;border:1px solid #69c9b7;box-shadow:0 4px 16px #0008;padding:4px;color:#c7f8e9}
+.atlas-profile-portrait{display:grid;place-items:center;position:relative;width:42px;height:42px;flex:none;overflow:hidden;border:1px solid #77dbc4;border-radius:50%;background:radial-gradient(ellipse at 50% 20%,#75e8db 0,#1c6b7c 33%,#16233c 68%,#0b1524);box-shadow:inset 0 0 12px #9cf0ee55}
+.atlas-profile-face{display:block;position:relative;width:24px;height:27px;border-radius:45% 45% 48% 48%;background:linear-gradient(145deg,#d5f7f0,#80b9c4 55%,#28495f);border:1px solid #b6f6e6;box-shadow:0 4px 0 -1px #314b65;transform:translateY(1px)}
+.atlas-profile-face:before{content:"";position:absolute;inset:-5px -4px 9px;border-radius:50% 50% 25% 25%;border:3px solid #38536b;border-bottom-color:transparent;transform:rotate(-5deg)}
+.atlas-profile-face i{position:absolute;top:10px;width:6px;height:3px;background:#164958;border-radius:5px;box-shadow:0 0 4px #1d9bb3}
+.atlas-profile-face i:first-child{left:4px}.atlas-profile-face i:nth-child(2){right:4px}
+.atlas-profile-face b{position:absolute;bottom:6px;left:8px;width:7px;height:3px;border-bottom:1px solid #30566a;border-radius:0 0 50% 50%}
+.atlas-profile-label{font-size:10px;font-weight:700;line-height:1}
+.atlas-profile-dot{position:absolute;top:4px;right:3px;width:8px;height:8px;border-radius:50%;background:#78eeb0;border:1px solid #0c1e26}
+body.atlas-open #atlasToggle,body.instrument-picker-open #atlasToggle,body.desk-nav-open #atlasToggle,body.chart-stage-open #atlasToggle{visibility:hidden;pointer-events:none}
+.topbar{padding-right:60px!important;min-height:54px}
+.topbar .top-actions{gap:6px}
+#atlasPanel .atlas-head{display:flex;align-items:center;gap:9px}
+#atlasPanel .atlas-head>div{flex:1;min-width:0}
+#atlasPanel .atlas-head b{font-size:18px}
+#atlasPanel .atlas-head small{font-size:11px}
+#atlasPanel .atlas-head button{min-height:38px;min-width:38px}
+#atlasPanel .atlas-question-bank{flex:none;font-size:12px;padding:7px 10px;border-block:1px solid #315044}
+.atlas-question-bank summary{font-weight:650;cursor:pointer;color:#a7dbcb}
+.atlas-question-bank label{display:block;font-size:11px;margin:6px 0}
+.atlas-question-row{display:flex;align-items:center;gap:6px}
+.atlas-question-row select{flex:1;min-width:0;width:0;padding:6px;font-size:14px!important}
+.atlas-question-row button{font-size:12px;min-height:40px}
+.atlas-voice-test-row{display:flex;align-items:center;gap:8px;padding:5px 9px;flex:none}
+.atlas-voice-test-row button{font-size:12px;min-height:34px;padding:5px 8px;flex:none}
+.atlas-voice-test-row small{font-size:11px;color:#a9c8c0;line-height:1.2}
+#atlasPanel .atlas-foot{display:none}
+#atlasConversation{min-height:65px}
+#atlasPanel:has(.atlas-walk-card:not([hidden])) .atlas-location{display:none}
+#atlasPanel .atlas-walk-card{margin:5px 8px;max-height:29dvh;overflow:auto}
+.atlas-walk-card{padding:9px;border-radius:8px;background:#142b29;border:1px solid #3d8c76;color:#ddf5ec}
+.atlas-walk-heading{display:grid;gap:2px}
+.atlas-walk-heading small{font-size:10px;color:#91e1c6;letter-spacing:.04em}
+.atlas-walk-heading strong{font-size:14px;line-height:1.25}
+.atlas-walk-card p{font-size:12px;line-height:1.35;margin:4px 0}
+.atlas-walk-card .atlas-walk-value{color:#ffc978;background:#132721;border-radius:5px;padding:5px;overflow-wrap:anywhere}
+.atlas-walk-card .atlas-walk-value[data-ready=true]{color:#a4f0c9}
+.atlas-walk-actions{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1fr) minmax(0,1.2fr);gap:5px;margin:6px 0 0}
+.atlas-walk-actions button{font-size:12px!important;min-height:38px;padding:5px;white-space:normal}
+.atlas-step-focus{outline:3px solid #e6c879!important;outline-offset:3px;scroll-margin:30px}
+#deskCoach{max-height:42dvh;padding:7px}
+#deskCoach.walk-active .desk-jump{display:none}
+#deskCoach.walk-active #deskCoachHint,#deskCoach.walk-active #deskCoachData{display:none}
+#deskCoach.walk-active #deskGuideReturn,#deskCoach.walk-active #deskGuideStop{display:none!important}
+#deskCoach .desk-coach-extra summary{font-size:11px}
+#rlLearningGuide>summary{min-height:42px;padding:8px}
+#rlLearningGuide>summary small{font-size:11px}
+#rlLearningGuide:not([open]){padding:8px}
+#futurePlanForm .atlas-walk-card:not([hidden]){flex:none;padding:6px;max-height:24dvh;overflow:auto}
+#futurePlanForm:has(.atlas-walk-card:not([hidden])) #futureGuideHint{display:none}
+#futurePlanForm .atlas-walk-card .atlas-walk-actions button{min-height:34px}
+#futurePlanForm .atlas-walk-heading strong{font-size:13px}
+#futurePlanForm .atlas-walk-card p{font-size:11px}
+/* Keep chart controls separate from plot: height resize on both pointer and touchscreen. */
+.chart-view-actions{display:block!important;margin:6px 0}
+.chart-primary-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.chart-primary-actions button{min-height:40px;padding:6px;font-size:12px!important;white-space:normal}
+.chart-zoom-readout{display:block;grid-column:1/-1;text-align:right;color:#b2d3c4;font-size:11px}
+.chart-more-actions{margin-top:5px;font-size:12px;border:1px solid #35534b;border-radius:7px;padding:6px}
+.chart-more-actions summary{cursor:pointer;font-weight:650;color:#a4d3be}
+.chart-more-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:7px}
+.chart-more-grid button{min-height:42px;font-size:12px!important;line-height:1.25;white-space:normal;padding:6px}
+.chart-size-controls{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:6px;margin:5px 0;background:#111f26;border-radius:7px;border:1px solid #355364}
+.chart-size-controls label{font-size:11px;display:flex;flex-direction:column;color:#bcdde5;gap:1px}
+.chart-size-controls input{min-width:60px;flex:1;accent-color:#7fdccb;min-height:28px}
+.chart-size-controls button{font-size:11px!important;min-height:38px;padding:5px 8px;white-space:nowrap}
+#chartCanvasFrame{height:var(--manual-chart-height,clamp(290px,46dvh,480px))!important;min-height:260px!important}
+body.desk-chart-focus #chartCanvasFrame{height:var(--manual-chart-height,clamp(340px,65dvh,900px))!important}
+.chart-height-handle{width:100%;min-height:35px;background:#122831;color:#9ac5d2;border:1px solid #34545e;border-top:none;border-radius:0 0 8px 8px;touch-action:none;cursor:ns-resize;display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center}
+.chart-height-handle span{width:34px;height:3px;background:#6ba4b0;border-radius:4px}
+.chart-height-handle small{font-size:10px}
+#chartViewport:fullscreen,#chartViewport.chart-fallback-fullscreen{display:flex;flex-direction:column;background:#09151e;width:100%;height:100%;padding:10px;box-sizing:border-box;overflow:auto}
+#chartViewport.chart-fallback-fullscreen{position:fixed;inset:0;z-index:10000;height:100dvh}
+body.chart-stage-open{overflow:hidden}
+#chartViewport:fullscreen #chartCanvasFrame,#chartViewport.chart-fallback-fullscreen #chartCanvasFrame{flex:1 1 360px;height:auto!important;min-height:260px!important}
+#chartViewport:fullscreen .chart-height-handle,#chartViewport.chart-fallback-fullscreen .chart-height-handle{display:none}
+#chartViewport:fullscreen .chart-size-controls input,#chartViewport.chart-fallback-fullscreen .chart-size-controls input,#chartViewport:fullscreen #chartHeightReset,#chartViewport.chart-fallback-fullscreen #chartHeightReset{display:none}
+#primaryChartPanel[data-chart-view="tradingview"] #chartViewport{display:none!important}
+@media(max-width:760px){
+  .topbar .top-actions{flex-wrap:wrap;max-width:100%}
+  #rightInstrumentToggle{min-height:38px}
+  #atlasPanel:not([hidden]){max-height:88dvh;bottom:5px!important}
+  #deskCoach:not(.walk-active){position:relative}
+}
+@media(prefers-reduced-motion:reduce){#instrumentPicker{animation:none}#sidebar{transition:none}}
+
+body.desk-chart-focus #sidebar.open{display:block!important}
+#instrumentPicker .atlas-walk-card:not([hidden]){position:sticky;top:86px;z-index:4;max-height:30dvh;overflow:auto;box-shadow:0 5px 16px #07120f99}
+#deskVoiceFeedback{display:block;color:#b5d4ca;font-size:11px;line-height:1.25;max-width:180px}
