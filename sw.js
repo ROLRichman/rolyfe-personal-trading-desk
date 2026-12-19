@@ -1,6 +1,6 @@
 /* RO’Lyfe Personal Trading Desk: offline app-shell cache.
    Live market data, Supabase sync/auth, external charts and AI remain online services. */
-const CACHE_NAME = "rolyfe-personal-desk-shell-v12";
+const CACHE_NAME = "rolyfe-personal-desk-shell-v13";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -82,7 +82,8 @@ self.addEventListener("fetch", event => {
   }
   event.respondWith((async () => {
     const cached = await caches.match(request);
-    if (cached) return cached;
+    const shellCode=/\.(?:js|css)$/.test(url.pathname);
+    if (cached && !shellCode) return cached;
     try {
       const response = await fetch(request);
       if (response.ok) {
@@ -91,6 +92,7 @@ self.addEventListener("fetch", event => {
       }
       return response;
     } catch (_) {
+      if(cached)return cached;
       return new Response("This item is not available offline yet.", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
     }
   })());
