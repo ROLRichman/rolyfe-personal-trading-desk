@@ -34,6 +34,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   let studyBars = [], studySymbolValue = "", studyIntervalValue = "1d", studyStyleValue = "candles";
   let activeInstrumentSymbol = "", plannerEntryAutoFilled = true;
   let chartViewMode="rl";
+  let lastDeskHint="Choose an instrument or feature to begin.", lastDeskArea="", guideJourneyActive=false, atlasFollowAlong=false;
   let rlPullbackEnabled = true, rlPullbackSetup = null, currentRLPullback = null;
   let futureBarPlans = [], futureEditingPlanId = null;
   const store = {
@@ -180,6 +181,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     const nextUserId = nextSession?.user?.id || null;
     session = nextSession;
     if (nextUserId !== userId) {
+      guideJourneyActive=false;atlasFollowAlong=false;lastDeskArea="";lastDeskHint="Choose an instrument or feature to begin.";
       schwabImport?.clear();
       chartLoadEpoch++;chartLoadAbort?.abort();
       $("rlUniverseSource").value="all";clearRLUniverse();rlGuideStep=0;$("rlGuideSide").value="Long";renderRLGuide();executionChartOpen=true;dockExecutionChart(false);
@@ -350,9 +352,21 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     const item=getMarketItem(selectedChartSymbol);const target=item?.type==="Crypto"?$("execCryptoSpotPanel"):item?.type==="Futures"?$("futuresRiskPanel"):item?$("execOptionsChainPanel"):$("execUnderlyingQuote");
     requestAnimationFrame(()=>target?.scrollIntoView({behavior:"smooth",block:"start"}));
   }
+  function navigateDesk(view,target) {
+    go(view,{scrollTop:false});
+    requestAnimationFrame(()=>{const node=$(target);if(node){if(node.tagName==="DETAILS")node.open=true;node.scrollIntoView({behavior:"instant",block:"start"});}});
+  }
   function openRLGuide(){
-    go("execution");$("rlLearningGuide").open=true;renderRLGuide();
-    requestAnimationFrame(()=>$("rlLearningGuide").scrollIntoView({behavior:"smooth",block:"start"}));
+    guideJourneyActive=true;
+    $("rlLearningGuide").open=true;renderRLGuide();navigateDesk("execution","rlLearningGuide");lastDeskArea="Atlas RL lesson";
+    renderDeskCoach();
+  }
+  function openGuideDestination(action){
+    const targets={symbol:["markets","chartSymbol"],structure:["markets","rlPullbackPanel"],position:["markets","rlEntryPrice"],planner:["planner","entryPrice"],replay:["markets","chartReplay"],journal:["journal","view-journal"]};
+    if(action==="execution"){go("execution",{scrollTop:false});scrollToPaperTicket();lastDeskArea="Paper execution ticket";return;}
+    const dest=targets[action];if(!dest)return;
+    if(["structure","position","replay"].includes(action))enableRLPullbackIndicator();
+    navigateDesk(...dest);lastDeskArea=({symbol:"Chart symbol selection",structure:"RL setup checklist",position:"RL entry and stop builder",planner:"Paper planner",replay:"Historical replay",journal:"Paper journal"})[action]||"";
   }
   function openRLUniverse(){
     go("markets");$("rlUniversePanel").open=true;refreshRLUniverse();
@@ -369,6 +383,8 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     }
     $("rlGuidePrev").disabled=rlGuideStep===0;$("rlGuideNext").disabled=rlGuideStep===RL_LEARNING_STEPS.length-1;
     $("rlGuideAction").textContent=step.actionLabel;
+    $("rlGuideSteps").querySelectorAll("button").forEach((button,index)=>{button.setAttribute("aria-current",index===rlGuideStep?"step":"false");button.classList.toggle("active",index===rlGuideStep);});
+    renderDeskCoach();
   }
   function rlUniverseItems(){
     switch($("rlUniverseSource").value){
@@ -451,13 +467,15 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     }catch(error){if(current())$("rlUniverseStatus").textContent=error.message||"RL scan unavailable.";}
     finally{if(current()){rlUniverseAbort=null;refreshRLUniverse();}}
   }
-  function go(view) {
+  function go(view, options={}) {
+    lastDeskArea="";
     setChartFocus(false,false);
     dockExecutionChart(view==="execution"&&executionChartOpen);
     document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === "view-" + view));
     document.querySelectorAll(".nav-link").forEach(b => b.classList.toggle("active", b.dataset.view === view));
     $("pageCrumb").textContent = ({overview:"OVERVIEW",markets:"WATCHLISTS",calendar:"CALENDAR",planner:"TRADE PLANNER",journal:"PAPER JOURNAL",execution:"PERSONAL EXECUTION",library:"SETUPS & RESOURCES"})[view] || "OVERVIEW";
-    $("sidebar").classList.remove("open"); window.scrollTo({top:0,behavior:"smooth"});
+    $("sidebar").classList.remove("open"); if(options.scrollTop!==false) window.scrollTo({top:0,behavior:"instant"});
+    renderDeskCoach();
     if(view==="markets"||(view==="execution"&&executionChartOpen))requestAnimationFrame(()=>{
       if(chartViewMode==="tradingview")syncTradingView();redrawChartAndPanels();if(currentFundamentals)renderFundamentals(currentFundamentals);
       if(view==="markets"&&!$("studyChartPanel").hidden)drawStudyChart(studyBars);
@@ -503,14 +521,14 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   $("rlGuideFromChart").addEventListener("click",openRLGuide);
   $("rlUniverseGuide").addEventListener("click",openRLGuide);
   $("execChartBackTicket").addEventListener("click",scrollToPaperTicket);
+  $("rlGuideSteps").querySelectorAll("button").forEach((button,index)=>button.addEventListener("click",()=>{rlGuideStep=index;guideJourneyActive=true;renderRLGuide();}));
   $("rlGuidePrev").addEventListener("click",()=>{rlGuideStep=Math.max(0,rlGuideStep-1);renderRLGuide();});
   $("rlGuideNext").addEventListener("click",()=>{rlGuideStep=Math.min(RL_LEARNING_STEPS.length-1,rlGuideStep+1);renderRLGuide();});
   $("rlGuideSide").addEventListener("change",renderRLGuide);
+  $("rlLearningGuide").addEventListener("toggle",()=>{if($("rlLearningGuide").open){guideJourneyActive=true;renderDeskCoach();}});
   $("rlGuideAction").addEventListener("click",()=>{
     const action=RL_LEARNING_STEPS[rlGuideStep].action;
-    if(action==="chart")openExecutionChart(true);
-    else if(action==="execution"){go("execution");requestAnimationFrame(scrollToPaperTicket);}
-    else go(action);
+    guideJourneyActive=true;openGuideDestination(action);renderDeskCoach();
   });
   $("rlGuideAskAtlas").addEventListener("click",()=>{
     const step=RL_LEARNING_STEPS[rlGuideStep],example=rlExample($("rlGuideSide").value);
@@ -624,17 +642,20 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   function getMarketItem(symbol) {
     const key=String(symbol||"").trim().toUpperCase();
     const base=key.replace(/-USD$/,"");
-    return watchlist.find(item=>item.symbol===key) || MARKET_LIBRARY_BY_SYMBOL.get(key) || MARKET_LIBRARY_BY_SYMBOL.get(base) || MARKET_LIBRARY_ITEMS.find(item=>item.displaySymbol===key) || null;
+    const saved=watchlist.find(item=>item.symbol===key);
+    const library=MARKET_LIBRARY_BY_SYMBOL.get(key)||MARKET_LIBRARY_BY_SYMBOL.get(base)||MARKET_LIBRARY_ITEMS.find(item=>item.displaySymbol===key);
+    if(!saved&&!library)return null;
+    return {...saved,...library,name:library?.name||saved?.name||saved?.symbol||key};
   }
   function allChartItems() {
     const bySymbol=new Map();
-    watchlist.forEach(item=>bySymbol.set(item.symbol,item));
+    watchlist.forEach(item=>bySymbol.set(item.symbol,getMarketItem(item.symbol)));
     MARKET_LIBRARY_ITEMS.forEach(item=>{if(!bySymbol.has(item.symbol))bySymbol.set(item.symbol,item);});
     return [...bySymbol.values()];
   }
   function chartOptionsMarkup(includeFutures=true) {
     const mySymbols=new Set(watchlist.map(item=>item.symbol));
-    const personal=watchlist.map(item=>'<option value="'+safe(item.symbol)+'">'+safe(item.symbol)+' · '+safe(item.type)+'</option>').join("");
+    const personal=watchlist.map(item=>'<option value="'+safe(item.symbol)+'">'+safe(item.symbol)+' · '+safe(getMarketItem(item.symbol)?.name||item.type)+'</option>').join("");
     const sectorGroups=MARKET_SECTOR_GROUPS.map(group=>{
       const options=group.symbols.filter(symbol=>!mySymbols.has(symbol)).map(symbol=>{
         const item=MARKET_LIBRARY_BY_SYMBOL.get(symbol);if(!item)return "";
@@ -650,9 +671,10 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   function refreshChartOptions() {
     const select=$("chartSymbol"), previous=selectedChartSymbol || select.value;
     select.innerHTML=chartOptionsMarkup();
+    $("rlGuideSymbol").innerHTML=select.innerHTML;
     let savedSymbol="";try{savedSymbol=localStorage.getItem("rolyfe-active-instrument")||"";}catch{}
     selectedChartSymbol=getMarketItem(previous)?previous:(getMarketItem(savedSymbol)?savedSymbol:(watchlist[0]?.symbol||""));
-    select.value=selectedChartSymbol;
+    select.value=selectedChartSymbol; $("rlGuideSymbol").value=selectedChartSymbol;
     if (selectedChartSymbol) {const item=getMarketItem(selectedChartSymbol);syncActiveInstrument(item,{requestQuote:item?.assetClass!=="futures"});}
     if (previous && previous!==selectedChartSymbol) loadChart();
   }
@@ -707,7 +729,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   function renderScannerOptions() {
     const select=$("scanAsset");if(!select)return;
     const current=select.value||"watchlist";
-    select.innerHTML='<option value="watchlist">My Watchlist</option><option value="all">Full symbol universe · '+MARKET_LIBRARY_COUNTS.total+'</option><option value="stocks">All stocks + ETFs · '+MARKET_LIBRARY_COUNTS.stocks+'</option><option value="etfs">ETFs only · 7</option><option value="crypto">All crypto · '+MARKET_LIBRARY_COUNTS.crypto+'</option>'+MARKET_SECTOR_GROUPS.map(group=>'<option value="sector:'+safe(group.id)+'">'+safe(group.label)+' · '+group.symbols.length+'</option>').join("");
+    select.innerHTML='<option value="active">Active instrument</option><option value="watchlist">My Watchlist</option><option value="all">Full symbol universe · '+MARKET_LIBRARY_COUNTS.total+'</option><option value="stocks">All stocks + ETFs · '+MARKET_LIBRARY_COUNTS.stocks+'</option><option value="etfs">ETFs only · 7</option><option value="crypto">All crypto · '+MARKET_LIBRARY_COUNTS.crypto+'</option>'+MARKET_SECTOR_GROUPS.map(group=>'<option value="sector:'+safe(group.id)+'">'+safe(group.label)+' · '+group.symbols.length+'</option>').join("");
     if (importedScanBatch.length) select.append(new Option("Imported batch · "+importedScanBatch.length+" symbols","imported"));
     select.value=[...select.options].some(option=>option.value===current)?current:"watchlist";
   }
@@ -726,7 +748,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     const hasAsk=quote&&!quote.error&&Number.isFinite(Number(quote.ask))&&Number(quote.ask)>0;
     const bidAsk=hasBid||hasAsk?"Bid "+(hasBid?price(quote.bid):"—")+" · Ask "+(hasAsk?price(quote.ask):"—"):"Bid/ask unavailable";
     $("instrumentFloatChange").textContent=quote&&!quote.error?(Number.isFinite(quote.changePercent)?(quote.changePercent>0?"+":"")+quote.changePercent.toFixed(2)+"% · ":"")+typeLabel+" · "+(quote.provider||"provider")+(hasBid||hasAsk?" · "+bidAsk:"")+(quote.quoteMode==="latest 1-minute bar close"?" · bar close":""):(typeLabel+" · provider quote not returned");
-    $("instrumentSelectedSymbol").textContent=(item.displaySymbol||item.symbol)+" · "+item.name;
+    $("instrumentSelectedSymbol").textContent=(item.displaySymbol||item.symbol)+" · "+(item.name||item.symbol);
     $("instrumentSelectedPrice").textContent=quote&&!quote.error&&Number(quote.price)>0?price(quote.price):"—";
     $("instrumentSelectedMeta").textContent=quote&&!quote.error
       ?(quote.provider||"Provider")+" · "+(quote.quoteMode||"provider quote")+" · "+quoteTimestampLabel(quote.timestamp)+(Number.isFinite(quote.changePercent)?" · change "+(quote.changePercent>0?"+":"")+quote.changePercent.toFixed(2)+"%":"")+" · "+bidAsk+(quote.high||quote.low?" · Day H "+(quote.high?price(quote.high):"—")+" / L "+(quote.low?price(quote.low):"—"):"")+(quote.quoteNote?" · "+quote.quoteNote:"")
@@ -779,52 +801,74 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     if(changed){rlPullbackSetup=null;renderRLPullbackSetup();resetFundamentals();}
     selectedChartSymbol=item.symbol;
     $("chartSymbol").value=item.symbol;
-    chartZoom=1;chartPanOffset=0;replayIndex=-1;stopReplay();
+    if(![...$("rlGuideSymbol").options].some(option=>option.value===item.symbol))$("rlGuideSymbol").append(new Option(item.symbol+" · "+(item.name||item.type),item.symbol));
+    $("rlGuideSymbol").value=item.symbol;
+    if(changed||options.forceReload){chartZoom=1;chartPanOffset=0;replayIndex=-1;stopReplay();}
     syncActiveInstrument(item,{requestQuote:item.type!=="Futures",forceQuote:true});
     try{window.dispatchEvent(new CustomEvent("rol-active-symbol-selected",{detail:{symbol:item.displaySymbol||item.symbol}}));}catch(_){}
     if(changed||!currentBars.length||options.forceReload)loadChart();
     if(options.closePicker!==false)closeInstrumentPicker();
     if(options.scrollToChart){
-      go($("view-execution").classList.contains("active")&&executionChartOpen?"execution":"markets");
-      requestAnimationFrame(()=>$("primaryChartPanel").scrollIntoView({behavior:"smooth",block:"start"}));
+      navigateDesk($("view-execution").classList.contains("active")&&executionChartOpen?"execution":"markets","primaryChartPanel");
     }
   }
   function renderInstrumentPicker() {
     const host=$("instrumentPickerResults");if(!host)return;
     const query=$("instrumentSearch").value.trim().toLowerCase();
     const asset=$("instrumentAssetFilter").value,sector=$("instrumentSectorFilter").value;
+    const openGroups=new Set([...host.querySelectorAll("details[open]")].map(node=>node.dataset.group));
+    const matching=allChartItems().filter(item=>(asset==="all"||item.type===asset)&&(sector==="all"||MARKET_SECTOR_GROUP_BY_ID.get(sector)?.symbols.includes(item.symbol))&&(!query||[item.symbol,item.displaySymbol,item.name,...MARKET_SECTOR_GROUPS.filter(g=>g.symbols.includes(item.symbol)).map(g=>g.label)].some(v=>String(v||"").toLowerCase().includes(query))));
+    const quick=$("instrumentQuickSelect"), active=activeInstrumentSymbol;
+    const options='<option value="">Choose a stock or other instrument</option>'+matching.map(item=>'<option value="'+safe(item.symbol)+'">'+safe(item.displaySymbol||item.symbol)+' · '+safe(item.name||item.symbol)+'</option>').join("");
+    if(quick.dataset.options!==options){quick.innerHTML=options;quick.dataset.options=options;}
+    quick.value=matching.some(item=>item.symbol===active)?active:"";
+    $("instrumentScanSelected").disabled=!active||marketItemForSymbol(active)?.type==="Futures";
+    $("instrumentChartOpen").disabled=!active;
     const groups=MARKET_SECTOR_GROUPS.filter(group=>sector==="all"||group.id===sector).map(group=>{
       const items=group.symbols.map(symbol=>MARKET_LIBRARY_BY_SYMBOL.get(symbol)).filter(item=>item&&(asset==="all"||item.type===asset)&&(!query||[item.symbol,item.displaySymbol,item.name,group.label].some(value=>String(value||"").toLowerCase().includes(query))));
       if(!items.length)return "";
-      const expanded = Boolean(query) || sector !== "all";
-      return '<details class="instrument-sector-list"'+(expanded?" open":"") + '><summary><b>'+safe(group.label)+'</b><small>'+items.length+' symbols · tap to expand</small></summary><div class="instrument-sector-items">'+items.map(item=>{
+      const expanded = Boolean(query) || sector !== "all" || openGroups.has(group.id);
+      return '<details class="instrument-sector-list" data-group="'+safe(group.id)+'"'+(expanded?" open":"") + '><summary><b>'+safe(group.label)+'</b><small>'+items.length+' symbols · tap to expand</small></summary><div class="instrument-sector-items"><button type="button" class="secondary-btn instrument-group-scan" data-scan-sector="'+safe(group.id)+'">Scan entire sector · ' +group.symbols.length+' symbols ↗</button>'+items.map(item=>{
         const q=quoteCache.get(item.symbol),active=item.symbol===activeInstrumentSymbol;
         const quoteText=q&&!q.error&&Number(q.price)>0?price(q.price):(q?.error?"Quote unavailable":"Select for quote");
         return '<button type="button" class="instrument-result '+(active?"active":"")+'" data-select-instrument="'+safe(item.symbol)+'"><span class="instrument-result-code"><b>'+safe(item.displaySymbol||item.symbol)+'</b><small>'+safe(item.name)+'</small></span><span class="instrument-result-data"><b>'+safe(quoteText)+'</b><small>'+safe(item.type)+(Number.isFinite(q?.changePercent)?" · "+(q.changePercent>0?"+":"")+q.changePercent.toFixed(2)+"%":"")+'</small></span></button>';
       }).join("")+'</div></details>';
     }).join("");
-    host.innerHTML=groups||'<div class="empty-state">No symbols match these filters.</div>';
-    host.querySelectorAll("[data-select-instrument]").forEach(button=>button.addEventListener("click",()=>selectActiveInstrument(button.dataset.selectInstrument,{scrollToChart:true})));
+    host.innerHTML=groups||'<div class="empty-state">'+(matching.length?"Choose matching instruments in the dropdown above.":"No symbols match these filters.")+'</div>';
+    host.querySelectorAll("[data-select-instrument]").forEach(button=>button.addEventListener("click",()=>selectActiveInstrument(button.dataset.selectInstrument,{closePicker:false})));
+    host.querySelectorAll("[data-scan-sector]").forEach(button=>button.addEventListener("click",()=>openInstrumentScan("sector:"+button.dataset.scanSector)));
   }
+  function openInstrumentScan(scope){
+    if($("scanAsset").disabled){$("instrumentGuideHint").textContent="A scan is already running. Wait for it to finish before choosing another scope.";return;}
+    $("scanAsset").value=scope;historyScanOffset=0;$("nextHistoricalScan").hidden=true;
+    closeInstrumentPicker();navigateDesk("markets","scannerPanel");runScanner("historical");
+  }
+  $("instrumentQuickSelect").addEventListener("change",()=>{if($("instrumentQuickSelect").value)selectActiveInstrument($("instrumentQuickSelect").value,{closePicker:false});});
+  $("instrumentChartOpen").addEventListener("click",()=>{if(activeInstrumentSymbol){closeInstrumentPicker();navigateDesk("markets","primaryChartPanel");}});
+  $("instrumentScanSelected").addEventListener("click",()=>openInstrumentScan("active"));
+  $("rlGuideSymbol").addEventListener("change",()=>{if($("rlGuideSymbol").value)selectActiveInstrument($("rlGuideSymbol").value,{closePicker:false});});
+  $("rlGuideInterval").addEventListener("change",()=>{selectedInterval=$("rlGuideInterval").value;document.querySelectorAll("[data-interval]").forEach(x=>x.classList.toggle("active",x.dataset.interval===selectedInterval));chartZoom=1;chartPanOffset=0;loadChart();});
+  function updateGuideInterval(){if($("rlGuideInterval"))$("rlGuideInterval").value=selectedInterval;}
   function closeInstrumentPicker() {
     $("instrumentFloatOpen").setAttribute("aria-expanded","false");
     $("instrumentPickerBackdrop").hidden=true;
     document.body.classList.remove("instrument-picker-open");
+    renderDeskCoach();
   }
   function openInstrumentPicker() {
     $("instrumentFloatOpen").setAttribute("aria-expanded","true");
     setAtlasOpen(false);
     document.body.classList.add("instrument-picker-open");
     $("instrumentPickerBackdrop").hidden=false;
-    $("instrumentSearch").focus();
-    renderInstrumentPicker();
+    $("instrumentPicker").scrollTop=0; $("instrumentPickerClose").focus({preventScroll:true});
+    renderInstrumentPicker();renderDeskCoach();
   }
   $("instrumentFloatOpen").addEventListener("click",openInstrumentPicker);
   $("instrumentFloatBrowse").addEventListener("click",openInstrumentPicker);
   $("deskInstrumentQuick").addEventListener("click",openInstrumentPicker);
   window.addEventListener("rol-global-symbol-change",event=>{
     const item=marketItemForSymbol(event.detail?.symbol);
-    if(item)selectActiveInstrument(item.symbol,{closePicker:true,scrollToChart:true});
+    if(item&&item.symbol!==activeInstrumentSymbol)selectActiveInstrument(item.symbol,{closePicker:false});
   });
   $("instrumentPickerClose").addEventListener("click",closeInstrumentPicker);
   $("instrumentPickerBackdrop").addEventListener("click",event=>{if(event.target===$("instrumentPickerBackdrop"))closeInstrumentPicker();});
@@ -845,8 +889,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     $("targetPrice").value=$("instrumentTargetPrice").value;
     plannerEntryAutoFilled=false;
     closeInstrumentPicker();
-    go("planner");
-    $("entryPrice").focus();
+    navigateDesk("planner","entryPrice");
   });
   $("instrumentLimitPrice").addEventListener("input",()=>{$("instrumentLimitPrice").dataset.auto="false";});
   $("instrumentQuoteSide").addEventListener("change",()=>{
@@ -862,7 +905,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     watchlist.push({symbol:item.symbol,type:item.type,added:new Date().toISOString()});
     save();refreshQuotes();renderMarketLibrary();renderInstrumentPicker();
   });
-  $("instrumentOpenExecution").addEventListener("click",()=>{closeInstrumentPicker();go("execution");});
+  $("instrumentOpenExecution").addEventListener("click",()=>{closeInstrumentPicker();go("execution",{scrollTop:false});scrollToPaperTicket();});
   $("entryPrice").addEventListener("input",()=>{plannerEntryAutoFilled=false;});
   $("planSymbol").addEventListener("change",()=>{const item=marketItemForSymbol($("planSymbol").value);if(item)selectActiveInstrument(item.symbol);});
   $("eventSymbol").addEventListener("change",()=>{const item=marketItemForSymbol($("eventSymbol").value);if(item)selectActiveInstrument(item.symbol);});
@@ -1326,7 +1369,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     }
     ctx.fillStyle = "#789084"; ctx.font = "9px DM Mono"; ctx.fillText(dateValue(visible[0].t).toLocaleDateString(), left, height - 8);
     ctx.textAlign = "right"; ctx.fillText(dateValue(visible[visible.length - 1].t).toLocaleDateString(), width - right, height - 8); ctx.textAlign = "left";
-    if(chartCursor&&chartCursor.index>=windowRange.start&&chartCursor.index<windowRange.end){const i=chartCursor.index-windowRange.start,cx=left+step*(i+.5),cy=clamp(chartCursor.y,top,height-bottom);ctx.save();ctx.strokeStyle=activeChartTheme().accent;ctx.lineWidth=1;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(cx,top);ctx.lineTo(cx,height-bottom);ctx.moveTo(left,cy);ctx.lineTo(width-right,cy);ctx.stroke();ctx.setLineDash([]);const bar=bars[chartCursor.index],v=max-(cy-top)/plotH*(max-min);const labelY=clamp(cy,top+8,height-bottom-8),crosshairLabel=Math.abs(v)>=1?"$"+v.toFixed(2):"$"+v.toPrecision(5);ctx.fillStyle=activeChartTheme().bg;ctx.fillRect(width-right+1,labelY-9,right-2,18);ctx.fillStyle=activeChartTheme().accent;ctx.font="bold 10px DM Mono";ctx.fillText(crosshairLabel,width-right+5,labelY+4,right-9);ctx.restore();const read=$("crosshairReadout");if(read&&bar)read.textContent=dateValue(bar.t).toLocaleString()+" · O "+price(bar.o)+" H "+price(bar.h)+" L "+price(bar.l)+" C "+price(bar.c)+" · V "+(bar.v??"—");}
+    if(chartCursor&&chartCursor.index>=windowRange.start&&chartCursor.index<windowRange.end){const i=chartCursor.index-windowRange.start,cx=left+step*(i+.5),cy=clamp(chartCursor.y,top,height-bottom);ctx.save();ctx.strokeStyle=activeChartTheme().accent;ctx.lineWidth=1;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(cx,top);ctx.lineTo(cx,height-bottom);ctx.moveTo(left,cy);ctx.lineTo(width-right,cy);ctx.stroke();ctx.setLineDash([]);const bar=bars[chartCursor.index],v=max-(cy-top)/plotH*(max-min);const labelY=clamp(cy,top+8,height-bottom-8),crosshairLabel=Math.abs(v)>=1?"$"+v.toFixed(2):"$"+v.toPrecision(5);ctx.fillStyle=activeChartTheme().bg;ctx.fillRect(width-right+1,labelY-9,right-2,18);ctx.fillStyle=activeChartTheme().accent;ctx.font="bold 10px DM Mono";ctx.fillText(crosshairLabel,width-right+5,labelY+4,right-9);ctx.restore();const read=$("crosshairReadout");if(read&&bar)read.textContent=dateValue(bar.t).toLocaleString()+" · O "+price(bar.o)+" H "+price(bar.h)+" L "+price(bar.l)+" C "+price(bar.c)+" · V "+(bar.v??"—")+" · Cursor "+crosshairLabel;}
     updateFutureBarsButton();
   }
   document.addEventListener("rolyfe:execution-markers", () => drawChart(currentBars));
@@ -1546,6 +1589,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     const when=dateValue(anchor.t);
     const ohlc="O "+price(Number(anchor.o))+" · H "+price(Number(anchor.h))+" · L "+price(Number(anchor.l))+" · C "+price(Number(anchor.c));
     $("futurePlanContext").textContent=selectedChartSymbol+" · "+selectedInterval.toUpperCase()+" · replay candle "+bars.length+" · "+when.toLocaleString()+" · "+ohlc+(existing?" · Editing saved study":" · New historical study");
+    $("futurePlanStatus").classList.remove("is-error");
     $("futurePlanStatus").textContent=existing?"Editing this saved setup. Your historical candle anchor is preserved.":"Blank Entry uses this selected candle's actual close: "+price(Number(anchor.c))+".";
     $("futurePlanTitle").textContent=existing?"Edit Historical Trade Plan":"Future Bars & Trade Bracket";
     $("futurePlanRemove").hidden=!existing;
@@ -1553,6 +1597,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     syncFutureOptionFields();
     if(typeof dialog.showModal==="function"){if(!dialog.open)dialog.showModal();}
     else dialog.setAttribute("open","");
+    dialog.scrollTop=0;
     updateFutureBarsButton();
   }
   function collectFuturePlanDraft() {
@@ -1606,7 +1651,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   }
   function saveFuturePlanDraft(closeDialog=true) {
     const result=collectFuturePlanDraft();
-    if(result.error){$("futurePlanStatus").textContent=result.error;return null;}
+    if(result.error){$("futurePlanStatus").classList.add("is-error");$("futurePlanStatus").textContent=result.error;$("futurePlanStatus").scrollIntoView({block:"nearest"});return null;}
     const plan=result.plan,index=futureBarPlans.findIndex(item=>item.id===plan.id);
     if(index>=0)futureBarPlans[index]=plan;else futureBarPlans.push(plan);
     futureBarPlans=futureBarPlans.slice(-200);
@@ -1619,7 +1664,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   $("futureBarsOpen").addEventListener("click",()=>openFuturePlanDialog());
   $("futurePlanClose").addEventListener("click",()=>$("futurePlanDialog").close?.());
   $("futurePlanCancel").addEventListener("click",()=>$("futurePlanDialog").close?.());
-  $("futurePlanForm").addEventListener("submit",event=>{event.preventDefault();saveFuturePlanDraft(true);});
+  $("futurePlanForm").addEventListener("submit",event=>{event.preventDefault();if(saveFuturePlanDraft(true))requestAnimationFrame(()=>$("priceChart").scrollIntoView({behavior:"instant",block:"center"}));});
   $("futurePracticeMode").addEventListener("change",syncFutureOptionFields);
   $("futurePlanAskAtlas").addEventListener("click",()=>{
     const plan=saveFuturePlanDraft(true);
@@ -1853,6 +1898,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     chartLoadAbort?.abort();const controller=new AbortController();chartLoadAbort=controller;
     const current=()=>owner===userId&&epoch===chartLoadEpoch&&symbolAtLoad===selectedChartSymbol&&intervalAtLoad===selectedInterval;
     stopReplay();
+    updateGuideInterval();
     const futuresSelected=item?.type==="Futures";document.querySelectorAll("[data-interval]").forEach(button=>{button.disabled=Boolean(futuresSelected&&!["1d","4h","1h","15m","5m"].includes(button.dataset.interval));button.title=button.disabled?"This timeframe is not available in the futures feed":"";});
     if(futuresSelected&&!["1d","4h","1h","15m","5m"].includes(selectedInterval)){selectedInterval="1d";document.querySelectorAll("[data-interval]").forEach(button=>button.classList.toggle("active",button.dataset.interval==="1d"));return loadChart();}
     currentBars=[];replayIndex=-1;redrawChartAndPanels();
@@ -1941,7 +1987,11 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   async function runScanner(mode="live") {
     const universe=$("scanAsset").value;
     const groups=[];
-    if(universe==="imported"){
+    if(universe==="active"){
+      const item=marketItemForSymbol(activeInstrumentSymbol);
+      if(item?.type==="Futures"){$("scannerStatus").textContent="Use Futures execution for verified contract history; the stock/crypto scanner does not scan futures.";return;}
+      if(item)groups.push({assetClass:item.type==="Crypto"?"crypto":"stocks",items:[item],label:"Active instrument · "+item.symbol});
+    }else if(universe==="imported"){
       if(importedScanBatch.length)groups.push({assetClass:"stocks",items:[...importedScanBatch],label:"Imported equity/ETF batch"});
     }else if(universe.startsWith("sector:")){
       const sector=MARKET_SECTOR_GROUP_BY_ID.get(universe.slice(7));
@@ -1967,7 +2017,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     scannerAbort?.abort(); const controller=new AbortController(); scannerAbort=controller;
     const currentScan=()=>epoch===scannerEpoch && scanOwner===userId;
     $("scanAsset").disabled=true;$("runScanner").disabled=true;$("runScanner").textContent="Scanning…";$("runHistoricalScanner").disabled=true;$("nextHistoricalScan").disabled=true;
-    $("scannerStatus").textContent=mode==="historical"?"Requesting the next five verified daily historical series…":"Requesting verified Tickerbot scan data for "+totalRequested+" symbols…";
+    $("scannerStatus").textContent=mode==="historical"?"Requesting verified daily history for "+groups.map(group=>group.label).join(", ")+" (up to five symbols)…":"Requesting verified Tickerbot scan data for "+totalRequested+" symbols…";
     $("scannerBody").innerHTML='<tr><td colspan="11" class="empty-cell">Scanner is running. Results will appear here when the provider responds.</td></tr>';
     try{
       const {data:{session:active}}=await supabase.auth.getSession();
@@ -2109,11 +2159,11 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
       const fundamentalsContext=replayActive?"Company fundamentals are omitted during historical replay to avoid using later-reported information.":currentFundamentals?.company?"Company "+currentFundamentals.company.name+"; sector "+(currentFundamentals.company.sector||"not reported")+"; description "+(currentFundamentals.company.description||"not reported"):"No company fundamentals loaded.";
       const activeContext=activeItem?nl+"ACTIVE INSTRUMENT: "+activeItem.symbol+" ("+activeItem.type+"); sector/theme "+(activeGroup?.label||"not classified in current groups")+"; "+(replayActive?"live quote omitted during replay":activeQuote&&!activeQuote.error?"verified quote "+JSON.stringify({price:activeQuote.price,bid:activeQuote.bid,ask:activeQuote.ask,changePercent:activeQuote.changePercent,provider:activeQuote.provider,timestamp:activeQuote.timestamp,quoteNote:activeQuote.quoteNote}):"quote not available")+".":"";
       const selectedLevels=replayActive?nl+"USER PLANNING INPUTS: live instrument-picker levels are omitted during historical replay.":nl+"USER PLANNING INPUTS: execution side "+$("instrumentQuoteSide").value+"; picker limit/entry "+($("instrumentLimitPrice").value||"not set")+"; picker stop "+($("instrumentStopPrice").value||"not set")+"; picker target "+($("instrumentTargetPrice").value||"not set")+"; RL stop-distance default "+$("rlStopPct").value+"%; account-risk setting "+$("rlAccountRisk").value+"%.";
-      const context=["RO’Lyfe Personal Trading Desk."+activeContext+selectedLevels,"WATCHLIST / VERIFIED QUOTES:",marketContext||"No watchlist symbols.","RECENT PAPER JOURNAL:",tradeContext||"No paper trades.","CHART DATA:",chartContext,"RECENT PROVIDER CANDLES:",recentBarsContext||"No recent candles.","TECHNICAL HEALTH:",healthContext,"RL PULLBACK READ:",rlContext,setupContext,futurePlanContext,futureLearningRules,"COMPANY FUNDAMENTALS:",fundamentalsContext,"No brokerage connection; paper mode only."].join(nl);
+      const context=["RO’Lyfe Personal Trading Desk. "+deskLocation()+". Last control guidance: "+lastDeskHint+activeContext+selectedLevels,"WATCHLIST / VERIFIED QUOTES:",marketContext||"No watchlist symbols.","RECENT PAPER JOURNAL:",tradeContext||"No paper trades.","CHART DATA:",chartContext,"RECENT PROVIDER CANDLES:",recentBarsContext||"No recent candles.","TECHNICAL HEALTH:",healthContext,"RL PULLBACK READ:",rlContext,setupContext,futurePlanContext,futureLearningRules,"COMPANY FUNDAMENTALS:",fundamentalsContext,"No brokerage connection; paper mode only."].join(nl);
       const language=window.ROLyfeLanguage?.name||localStorage.getItem("rolyfe-ui-language")||"English";
       const localGuide=window.ROLyfeAtlasLocal;
       if(!localGuide||typeof localGuide.respond!=="function")throw new Error("Atlas Local Guide is not loaded. Refresh the page while online, then try again.");
-      const answer=localGuide.respond(question,context,{symbol:selectedChartSymbol,pageTitle:document.title,language});
+      const answer=/where (am I|are we)|current (screen|page|step)|what (step|page|screen)|guided review|what should I do next/i.test(question) ? deskLocation()+". "+lastDeskHint+" Use the visible controls or return to Atlas guide; no order or setting is changed automatically." : localGuide.respond(question,context,{symbol:selectedChartSymbol,pageTitle:document.title,language});
       pending.remove();
       appendAtlas(answer,"assistant");speakAtlas(answer);
       $("atlasStatus").textContent="ATLAS LOCAL GUIDE · NO CLOUD AI REQUEST";
@@ -2404,7 +2454,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   const ATLAS_VOLUME_KEY="rolyfe-trading-atlas-volume";
   const ATLAS_DEVICE_VOICE_KEY="rolyfe-trading-atlas-device-voice";
   const readAtlasSetting=(key,fallback)=>{try{const value=localStorage.getItem(key);return value===null?fallback:value;}catch{return fallback;}};
-  let atlasFollowAlong=false,atlasVoiceEnabled=readAtlasSetting(ATLAS_VOICE_KEY,"true")==="true",atlasRecognition=null;
+  let atlasVoiceEnabled=readAtlasSetting(ATLAS_VOICE_KEY,"true")==="true",atlasRecognition=null;
   let atlasVoiceVolume=Math.max(0,Math.min(100,Number(readAtlasSetting(ATLAS_VOLUME_KEY,"65"))||0));
   let atlasLastSpoken="",atlasPreferredVoice=null;
   function updateAtlasVoiceButton(){
@@ -2455,7 +2505,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     $("atlasPanel").hidden=!open;
     $("atlasToggle").setAttribute("aria-expanded",String(open));
     document.body.classList.toggle("atlas-open",open);
-    if(open){$("atlasInput").focus();}
+    if(open){renderDeskCoach();$("atlasInput").focus();}
     else if(atlasRecognition){try{atlasRecognition.stop();}catch{}}
   }
   $("atlasToggle").addEventListener("click",()=>setAtlasOpen($("atlasPanel").hidden));
@@ -2531,29 +2581,113 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   window.addEventListener("rol-language-change",()=>{
     if($("atlasVoiceSelect")?.value==="auto")refreshAtlasVoices();
   });
+  const controlHints={
+    deskInstrumentQuick:"Choose a stock, ETF or crypto from the dropdown; or search by name.",
+    instrumentQuickSelect:"Instrument selected. Review the provider quote, then choose Open chart or Scan selected.",
+    instrumentChartOpen:"Check the chart symbol, interval and provider status before interpreting a candle.",
+    instrumentScanSelected:"Scanning the selected instrument only. Review available historical data and any provider errors.",
+    instrumentAssetFilter:"Filter by asset class. The dropdown and sector list reflect the filter.",
+    instrumentSectorFilter:"Choose a sector to narrow the dropdown and browse its members.",
+    instrumentApplyPlan:"Review entry, stop, target and account risk in the paper planner.",
+    instrumentOpenExecution:"Review the appropriate paper ticket. No brokerage orders are placed here.",
+    instrumentAddWatchlist:"Save the instrument in your watchlist if space is available.",
+    chartSymbol:"Check symbol, timeframe and data coverage. Wait for provider data to load.",
+    chartPresetStandard:"TradingView chart: use its own controls and distinguish it from the native RL study.",
+    chartPresetLocal:"Native chart: select interval, history and overlays.",
+    chartPresetRL:"RL chart: inspect trend, pullback checklist and available candle history.",
+    chartRange:"History changed. Confirm the actual number of loaded candles.",
+    chartRLQuick:"Read the RL checklist. Missing or unconfirmed conditions can mean skip.",
+    chartFutureQuick:"Choose a replay candle, then define a hypothetical bracket with entry, stop and targets.",
+    futureBarsOpen:"Choose a replay candle and build a fictional study bracket, not a forecast.",
+    futurePlanSide:"Select a hypothetical direction. Long stops are below entry; short stops are above.",
+    futurePlanEntry:"Leave blank to use the selected candle close, or enter a hypothetical level.",
+    futurePlanStop:"Choose a hypothetical invalidation level; entry-to-stop distance defines 1R.",
+    futurePlanTarget1:"Enter a hypothetical first target to draw schematic future bars.",
+    futurePlanCount:"Choose how many schematic study candles to display; they are not actual data.",
+    futurePracticeMode:"Options use underlying chart trigger levels separately from contract premium.",
+    futurePlanAskAtlas:"Save the historical practice setup and ask Atlas to explain the assumptions.",
+    replayToggle:"Play or pause historical replay. Review only candles available at the selected point.",
+    replaySlider:"Move to a historical candle; do not use later bars to justify an earlier decision.",
+    rlGuideSymbol:"Your selected instrument follows you. Fictional lesson prices remain separate.",
+    rlGuideInterval:"Choose the study timeframe. Actual data coverage depends on the provider.",
+    rlGuideAction:"You are opening the exact control for this lesson. Return to Atlas guide when ready.",
+    rlGuideNext:"Read the next checkpoint and use its destination button.",
+    rlGuidePrev:"Review the previous checkpoint.",
+    rlEntryPrice:"Define a hypothetical entry, stop and targets; do not confuse price distance with capital risk.",
+    entryPrice:"Review paper entry, stop, targets and account risk before calculating.",
+    runScanner:"Live scan requires the configured provider. Review errors instead of treating missing data as a signal.",
+    runHistoricalScanner:"Historical scan checks up to five symbols; review provider date and indicator coverage.",
+    rlUniverseRun:"RL scan needs at least 200 valid candles per symbol; unavailable history is not a signal.",
+    scanAsset:"Choose one instrument, watchlist, asset class or sector before scanning."
+  };
+  function deskLocation(){
+    const dialog=document.querySelector("dialog[open]"),picker=$("instrumentPickerBackdrop");
+    const page=$("pageCrumb").textContent.trim();
+    const area=dialog?.id==="futurePlanDialog"?"Future Bars & Trade Bracket":!picker.hidden?"Instrument selector":lastDeskArea||page;
+    return "You are in "+area+" · "+(activeInstrumentSymbol||selectedChartSymbol||"No instrument")+" · "+selectedInterval.toUpperCase()+(guideJourneyActive?" · Lesson "+(rlGuideStep+1)+" of "+RL_LEARNING_STEPS.length:"")+(replayIndex>=0&&replayIndex<currentBars.length-1?" · Historical replay":"");
+  }
+  function renderDeskCoach(){
+    const location=deskLocation();$("atlasLocation").textContent=location;
+    $("deskCoachLocation").textContent=location;
+    $("deskCoachHint").textContent=lastDeskHint;
+    $("atlasControlHint").textContent=lastDeskHint;
+    $("deskCoach").hidden=!(atlasFollowAlong||guideJourneyActive);
+    $("deskGuideReturn").hidden=!guideJourneyActive;
+    $("deskGuideStop").hidden=!(atlasFollowAlong||guideJourneyActive);
+    const picker=$("instrumentPickerBackdrop");if(!picker.hidden)$("instrumentGuideHint").textContent=lastDeskHint;
+    if($("futurePlanDialog").open)$("futureGuideHint").textContent=lastDeskHint;
+  }
+  function setFollowAlong(active){
+    atlasFollowAlong=active;
+    $("atlasFollow").setAttribute("aria-pressed",String(active));
+    $("atlasFollow").textContent="Follow Along: "+(active?"On":"Off");
+    $("deskGuideToggle").setAttribute("aria-pressed",String(active));
+    $("deskGuideToggle").textContent="Atlas Follow Along: "+(active?"On":"Off");
+    $("deskCoach").hidden=!active;
+    if(active){lastDeskHint="Choose a control. Atlas will explain the next checkpoint without navigating or placing orders.";}
+    renderDeskCoach();
+  }
   $("atlasExecute").addEventListener("click",()=>{
-    const item=marketItemForSymbol(activeInstrumentSymbol);
-    const symbol=item?.symbol||selectedChartSymbol||"the current desk";
-    $("atlasInput").value="Review "+symbol+". Use the currently selected chart, timeframe, verified quotes, scanner results if available, technical indicators and my risk-planning context. Walk me through what each visible signal means and recommend the next research step. Do not place orders or change any desk settings.";
+    $("atlasInput").value="Guided review: where am I and what should I do next?";
     $("atlasForm").requestSubmit();
   });
-  $("atlasFollow").addEventListener("click",()=>{
-    atlasFollowAlong=!atlasFollowAlong;
-    $("atlasFollow").setAttribute("aria-pressed",String(atlasFollowAlong));
-    $("atlasFollow").textContent="Follow Along: "+(atlasFollowAlong?"On":"Off");
-    $("atlasVoiceStatus").textContent=atlasFollowAlong?"Atlas will explain the desk controls you click. No actions or orders are executed by follow-along.":"Follow-along is paused.";
-  });
-  document.addEventListener("click",event=>{
-    if(!atlasFollowAlong||$("atlasPanel").hidden)return;
-    const button=event.target.closest("button");
-    if(!button||button.id==="atlasToggle"||button.id==="atlasClose"||button.closest("#atlasPanel")||button.closest("#instrumentPicker"))return;
-    const label=(button.innerText||button.getAttribute("aria-label")||"desk control").trim().replace(/\\s+/g," ").slice(0,120);
-    window.setTimeout(()=>{
-      if(!atlasFollowAlong||$("atlasPanel").hidden)return;
-      $("atlasInput").value="Follow along: I just selected the desk control '"+label+"'. Explain what this control does and interpret the currently visible desk state using only verified data. Do not click anything or place orders.";
-      $("atlasForm").requestSubmit();
-    },180);
-  },true);
+  $("atlasFollow").addEventListener("click",()=>setFollowAlong(!atlasFollowAlong));
+  $("deskGuideToggle").addEventListener("click",()=>setFollowAlong(!atlasFollowAlong));
+  $("deskGuideReturn").addEventListener("click",openRLGuide);
+  $("deskGuideStop").addEventListener("click",()=>{guideJourneyActive=false;setFollowAlong(false);});
+  function observeDeskControl(event){
+    if(!event.isTrusted)return;
+    const control=event.target.closest("button,select,input[type=checkbox],input[type=range],input[type=number],summary");
+    if(!control||control.closest("#atlasPanel")||["deskGuideToggle","deskGuideReturn","deskGuideStop","atlasToggle","signOutBtn"].includes(control.id)||control.closest(".auth-gate"))return;
+    if(event.type==="click"&&control.matches("select,input"))return;
+    const section=control.closest("#instrumentPicker,#futurePlanDialog,#rlLearningGuide,#rlPullbackPanel,#chartReplay,#primaryChartPanel,#scannerPanel,#rlUniversePanel,#view-planner,#view-journal,#view-execution");
+    const areas={instrumentPicker:"Instrument selector",futurePlanDialog:"Future Bars & Trade Bracket",rlLearningGuide:"Atlas RL lesson",rlPullbackPanel:"RL setup checklist",chartReplay:"Historical replay",primaryChartPanel:"Market chart",scannerPanel:"Watchlist scanner",rlUniversePanel:"RL setup universe","view-planner":"Paper planner","view-journal":"Paper journal","view-execution":"Paper execution"};
+    const hint=controlHints[control.id]||(control.dataset.selectInstrument?"Instrument selected. Stay in the picker to scan it or open its chart.":control.dataset.scanSector?"Scanning the entire named sector, in historical batches of up to five.":control.dataset.interval?"Timeframe changed. Wait for the provider history and verify candle coverage.":control.dataset.indicator?"Overlay changed. Review the chart and indicator coverage.":control.dataset.view?"Workspace changed. Review its tools before continuing.":null);
+    if(!hint&&!section&&!control.closest(".page.active,.desk-tools,.sidebar"))return;
+    const label=(control.getAttribute("aria-label")||control.textContent||control.id||"this control").trim().replace(/\s+/g," ").slice(0,100);
+    lastDeskHint=hint||"Using "+label+". Review the displayed result before continuing.";
+    // Capture at the interaction, then report the destination after its own handler runs.
+    setTimeout(()=>{
+      if(section&&section.getClientRects().length&&!section.hidden&&control.id!=="rlGuideAction")lastDeskArea=areas[section.id]||"";
+      renderDeskCoach();
+      if(atlasFollowAlong&&hint){if(!$("atlasPanel").hidden)appendAtlas(lastDeskHint,"assistant"); if(atlasVoiceEnabled&&event.type!=="focusin")speakAtlas(lastDeskHint);}
+    },0);
+  }
+  document.addEventListener("click",observeDeskControl,true);
+  document.addEventListener("change",observeDeskControl,true);
+  document.addEventListener("focusin",event=>{if(event.target.matches("#futurePlanDialog input[type=number],#futurePlanDialog select,#rlEntryPrice,#entryPrice"))observeDeskControl(event);});
+  let deskScrollTimer;
+  function inferVisibleDeskArea(){
+    if(!$("instrumentPickerBackdrop").hidden||document.querySelector("dialog[open]")||$("sidebar").classList.contains("open"))return;
+    const markers=[["rlLearningGuide","Atlas RL lesson"],["rlPullbackPanel","RL setup checklist"],["chartReplay","Historical replay"],["futurePlanNotebook","Saved replay setups"],["priceChart","Market chart"],["primaryChartPanel","Chart controls"],["scannerPanel","Watchlist scanner"],["rlUniversePanel","RL setup universe"],["marketLibraryPanel","Market directory"],["futuresRiskPanel","Futures paper planner"],["execCryptoSpotPanel","Crypto paper execution"],["execOptionsChainPanel","Options research"],["execOptionsTicketPanel","Options paper execution"]];
+    const y=Math.min(window.innerHeight*.48,330);
+    const visible=markers.find(([id])=>{const node=$(id);if(!node||!node.getClientRects().length)return false;const rect=node.getBoundingClientRect();return rect.top<=y&&rect.bottom>=y;});
+    lastDeskArea=visible?.[1]||"";
+    renderDeskCoach();
+  }
+  window.addEventListener("scroll",()=>{clearTimeout(deskScrollTimer);deskScrollTimer=setTimeout(inferVisibleDeskArea,120);},{passive:true});
+  document.addEventListener("rolyfe:instrument-selected",()=>renderDeskCoach());
+  renderDeskCoach();
   setInterval(updateClock,1000);
   setInterval(refreshQuotes,60000);
   setInterval(refreshActiveInstrumentQuote,60000);
