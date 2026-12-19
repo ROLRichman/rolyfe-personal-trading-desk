@@ -215,3 +215,11 @@ body.desk-chart-focus .desk-tv-widget{height:clamp(420px,72dvh,900px)}
 
 #futuresBiasPanel .rol-fb-controls button{min-height:44px;white-space:normal}
 #instrumentFloater .instrument-float-mainline strong{font-variant-numeric:tabular-nums}
+
+/* Override earlier chart select limits and keep the fixed quote clear of the footer. */
+.chart-panel .panel-head .chart-selects select{max-width:none;width:100%}
+#rolMisterLLauncher.desk-academy-mounted{position:static!important;inset:auto!important;z-index:auto!important;transform:none!important}
+body.desk-chart-focus .main{padding-bottom:80px!important}
+#instrumentFloater .instrument-float-mainline strong{font-size:13px}
+#scannerPanel .scanner-actions select{width:100%;max-width:none}
+@media(max-width:420px){#scannerPanel .scanner-actions{display:grid;grid-template-columns:1fr}#scannerPanel .scanner-actions button{width:100%}}
