@@ -31,3 +31,13 @@
 .active-quote-value #execUnderlyingBidAsk{font:10px 'DM Mono',monospace;color:#a6c2b1;white-space:normal}
 .crypto-spot-price #execCryptoBidAsk{font:10px 'DM Mono',monospace;color:#a6c2b1}
 .crypto-spot-levels select{display:block;width:100%;margin-top:5px;background:#08150f;color:#edf7f1;border:1px solid #294235;border-radius:8px;padding:10px;min-width:0}
+
+/* RL chart and learning path use the existing desk theme. */
+#executionChartSlot{min-width:0;max-width:100%}
+#chartPresetRL[aria-pressed="true"],#chartPresetStandard[aria-pressed="true"]{border-color:#72e6a5;color:#a4efbb;background:#163d29}
+#execChartControls .watch-actions,#rlLearningGuide .watch-actions,#rlUniversePanel .watch-actions,#primaryChartPanel .watch-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-start;margin:8px 0}
+#rlLearningGuide #rlGuideLevels{margin:12px 0}
+#rlLearningGuide #rlGuideDescription{line-height:1.6}
+#rlLearningGuide #rlGuideProgress{color:#a4efbb;font-weight:700}
+#rlUniversePanel .table-wrap{max-width:100%;overflow:auto}
+@media(max-width:620px){#execChartControls .watch-actions button,#rlLearningGuide .watch-actions button,#rlUniversePanel .watch-actions button,#primaryChartPanel .watch-actions button{min-height:44px;white-space:normal}#primaryChartPanel .chart-panel-heading{min-width:0}}
