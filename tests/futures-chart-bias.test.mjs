@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {futuresChartBiasView} from "../futures-chart-bias.js";
+const frame=(timeframe,direction="BULLISH",stale=false)=>({timeframe,direction,valid:true,stale});
+const state={contract:"TEST26",result:{status:"FRESH",bias:"BULLISH",score:62,tradable:true,asOf:"2026-12-19T12:00:00Z",frames:["1d","4h","1h","15m","5m"].map(x=>frame(x))}};
+assert.equal(futuresChartBiasView({contract:"TEST26",state}).label,"BULLISH");
+assert.equal(futuresChartBiasView({contract:"TEST26",state}).score,62);
+assert.equal(futuresChartBiasView({contract:"OTHER26",state}).score,null);
+assert.equal(futuresChartBiasView({contract:"TEST26",state,replay:true}).label,"REPLAY · BIAS HIDDEN");
+assert.ok(futuresChartBiasView({contract:"TEST26",state,replay:true}).frames.every(f=>f.label==="—"));
+assert.equal(futuresChartBiasView({contract:"TEST26",state:{...state,result:{...state.result,status:"STALE"}}}).tone,"warning");
+assert.equal(futuresChartBiasView({contract:"TEST26",state:{...state,result:{status:"INCOMPLETE",bias:"UNAVAILABLE",frames:[frame("1d")]}}}).score,null);
+assert.equal(futuresChartBiasView({contract:"TEST26",state:{contract:"TEST26",loading:true}}).label,"CALCULATING…");
+console.log("PASS: futures chart bias contract matching, stale data, insufficient coverage and replay protection");
