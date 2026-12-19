@@ -5,6 +5,13 @@
   window.__ROLYFE_GLOBAL_TOOLS__ = true;
 
   const NO_CLOCK = document.currentScript && document.currentScript.dataset.noClock === "true";
+  // Desk opt-in: only authored static UI labels are eligible for remote translation.
+  // The snapshot is captured before private account data is loaded; dynamic values/chat are never sent.
+  const PRIVATE_LABELS = document.currentScript?.dataset.privateLabels === "true";
+  const STATIC_LABELS = PRIVATE_LABELS?window.ROLYFE_STATIC_UI_LABELS:null;
+  function allowedStaticText(node){return !PRIVATE_LABELS||Boolean(STATIC_LABELS?.texts?.has(node)&&(node.nodeValue===STATIC_LABELS.texts.get(node)||originalText.has(node)&&node.nodeValue===lastAppliedText.get(node)));}
+  function allowedStaticAttribute(el,attr){const value=STATIC_LABELS?.attrs?.get(el)?.[attr];return !PRIVATE_LABELS||typeof value==="string"&&(el.getAttribute(attr)===value||lastAppliedAttributes.get(el)?.[attr]===el.getAttribute(attr));}
+  const lastAppliedText=new WeakMap(),lastAppliedAttributes=new WeakMap();
   const LANG_KEY = "rolyfe-ui-language";
   const SYMBOL_KEY = "rolyfe-active-symbol";
   const VOICE_KEY = "rolyfe-voice-replies";
@@ -217,7 +224,7 @@
           <button type="button" id="rol-global-translate">Translate page</button>
           <button type="button" id="rol-global-share">Share Link</button>
         </div>
-        <div class="rol-global-status" id="rol-global-status" aria-live="polite">Symbols synchronize across RO’Lyfe pages on this browser. Your language choice is saved; the whole page and newly opened panels translate while tickers and prices stay unchanged.</div>
+        <div class="rol-global-status" id="rol-global-status" aria-live="polite">Symbols synchronize across RO’Lyfe pages on this browser. Your language choice is saved; supported interface labels translate while tickers and prices stay unchanged.</div>
       </div>
     `;
         const navHost=document.querySelector(".nav")||document.querySelector(".topbar");
@@ -368,7 +375,7 @@
 
   function shouldSkipText(node){
     const parent=node.parentElement;
-    if(!parent)return true;
+    if(!parent||!allowedStaticText(node))return true;
     if(parent.closest('script,style,noscript,textarea,input,code,pre,svg,canvas,iframe,video,audio,[data-no-translate],.price,.quote,.symbol,.ticker,.market-price,.quote-value,.quote-cell,.chart,.tradingview-widget-container,#rol-global-tools'))return true;
     const value=(originalText.get(node)??node.nodeValue??"").trim();
     return value.length<2||!/[A-Za-z\\u00C0-\\u024F\\u0400-\\u04FF\\u0600-\\u06FF\\u4E00-\\u9FFF]/.test(value)||/^(?:[A-Z0-9$%.,:+/\\-]+)$/.test(value);
@@ -376,15 +383,13 @@
   function collectTextNodes(root=document.body){
     const nodes=[];
     if(root?.nodeType===Node.TEXT_NODE){
-      if(!originalText.has(root))originalText.set(root,root.nodeValue);
-      if(!shouldSkipText(root))nodes.push(root);
+      if(!shouldSkipText(root)){if(!originalText.has(root))originalText.set(root,PRIVATE_LABELS?STATIC_LABELS.texts.get(root):root.nodeValue);nodes.push(root);}
       return nodes;
     }
     const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
     let node;
     while((node=walker.nextNode())){
-      if(!originalText.has(node))originalText.set(node,node.nodeValue);
-      if(!shouldSkipText(node))nodes.push(node);
+      if(!shouldSkipText(node)){if(!originalText.has(node))originalText.set(node,PRIVATE_LABELS?STATIC_LABELS.texts.get(node):node.nodeValue);nodes.push(node);}
     }
     return nodes;
   }
@@ -398,10 +403,10 @@
     elements.forEach(el=>{
       if(el.closest('[data-no-translate],script,style,code,pre,svg,canvas,iframe,#rol-global-tools,.chart,.tradingview-widget-container'))return;
       allowed.forEach(attr=>{
-        if(!el.hasAttribute(attr))return;
+        if(!el.hasAttribute(attr)||!allowedStaticAttribute(el,attr))return;
         let saved=originalAttributes.get(el);
         if(!saved){saved={};originalAttributes.set(el,saved);}
-        if(!(attr in saved))saved[attr]=el.getAttribute(attr);
+        if(!(attr in saved))saved[attr]=PRIVATE_LABELS?STATIC_LABELS.attrs.get(el)[attr]:el.getAttribute(attr);
         const value=saved[attr]||"";
         if(value.length>1&&/[A-Za-z\\u00C0-\\u024F]/.test(value)&&!/^([A-Z0-9$%.,:+/\\-]+)$/.test(value))entries.push({el,attr,source:value});
       });
@@ -410,8 +415,8 @@
   }
   function restorePage(){
     isApplying=true;
-    originalText.forEach((value,node)=>{if(node.isConnected)node.nodeValue=value;});
-    originalAttributes.forEach((attrs,el)=>{if(el.isConnected)Object.entries(attrs).forEach(([attr,value])=>el.setAttribute(attr,value));});
+    originalText.forEach((value,node)=>{if(node.isConnected&&allowedStaticText(node))node.nodeValue=value;});
+    originalAttributes.forEach((attrs,el)=>{if(el.isConnected)Object.entries(attrs).forEach(([attr,value])=>{if(allowedStaticAttribute(el,attr))el.setAttribute(attr,value);});});
     document.documentElement.dir="ltr";document.documentElement.lang="en";
     isApplying=false;
   }
@@ -472,8 +477,8 @@
     isApplying=true;
     try{
       completed.forEach(({entry,value})=>{
-        if(entry.node?.isConnected)entry.node.nodeValue=value;
-        else if(entry.el?.isConnected)entry.el.setAttribute(entry.attr,value);
+        if(entry.node?.isConnected&&allowedStaticText(entry.node)){entry.node.nodeValue=value;lastAppliedText.set(entry.node,value);}
+        else if(entry.el?.isConnected&&allowedStaticAttribute(entry.el,entry.attr)){entry.el.setAttribute(entry.attr,value);const record=lastAppliedAttributes.get(entry.el)||{};record[entry.attr]=value;lastAppliedAttributes.set(entry.el,record);}
       });
     }finally{isApplying=false;}
     return true;
@@ -563,8 +568,8 @@
       if(!applied||selectedLanguage.name!==targetLanguage.name)return;
       document.documentElement.lang=targetLanguage.locale;
       document.documentElement.dir=targetLanguage.code==="ar"?"rtl":"ltr";
-      setStatus("Page translated into "+targetLanguage.name+". Symbols, prices, formulas and market values remain unchanged.");
-      setTranslationNotice("Page translated into "+targetLanguage.name+".","success");
+      setStatus(PRIVATE_LABELS?"Interface labels translated into "+targetLanguage.name+". Private values, Atlas replies and chart text stay unchanged.":"Page translated into "+targetLanguage.name+". Symbols, prices, formulas and market values remain unchanged.");
+      setTranslationNotice((PRIVATE_LABELS?"Interface labels translated into ":"Page translated into ")+targetLanguage.name+".","success");
       window.dispatchEvent(new CustomEvent("rol-page-translated",{detail:{language:targetLanguage}}));
     }catch(error){
       if(selectedLanguage.name===targetLanguage.name){
@@ -575,7 +580,7 @@
         const languageControl=document.getElementById("rol-global-language");
         if(languageControl)languageControl.value=selectedLanguage.name;
         restorePage();
-        const message="Whole-page translation is temporarily unavailable. The page has been restored to English; try again later.";
+        const message="Interface translation is temporarily unavailable. The page has been restored to English; try again later.";
         setStatus(message);
         setTranslationNotice(message,"error");
       }

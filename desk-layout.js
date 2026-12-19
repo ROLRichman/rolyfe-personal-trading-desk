@@ -20,16 +20,16 @@
   }
   const sidebar=$("sidebar"),menu=$("menuToggle"),backdrop=$("deskNavBackdrop"),close=$("deskNavClose"),main=document.querySelector(".main"),mobile=window.matchMedia("(max-width:760px)");
   function syncDrawer(){
-    const open=mobile.matches&&sidebar.classList.contains("open");
+    const open=sidebar.classList.contains("open");
     backdrop.hidden=!open;menu.setAttribute("aria-expanded",String(open));document.body.classList.toggle("desk-nav-open",open);
-    if(main)main.inert=open;
-    if(open)close.focus();
+    if(main)main.inert=open||document.body.classList.contains("instrument-picker-open");
+    if(open)close.focus({preventScroll:true});
   }
-  function closeDrawer(){sidebar.classList.remove("open");syncDrawer();if(mobile.matches)menu.focus();}
+  function closeDrawer(){sidebar.classList.remove("open");syncDrawer();menu.focus({preventScroll:true});}
   new MutationObserver(syncDrawer).observe(sidebar,{attributes:true,attributeFilter:["class"]});
   backdrop.addEventListener("click",closeDrawer);close.addEventListener("click",closeDrawer);
   document.addEventListener("keydown",event=>{if(event.key==="Escape"&&sidebar.classList.contains("open"))closeDrawer();});
-  mobile.addEventListener("change",()=>{if(!mobile.matches)sidebar.classList.remove("open");syncDrawer();});
+  mobile.addEventListener("change",()=>{sidebar.classList.remove("open");syncDrawer();});
   syncDrawer();
   dockSharedTools();
   dockAcademy();

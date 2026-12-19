@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {WALK_STEPS, walkRead, ATLAS_QUESTIONS} from "../atlas-walkthrough.js";
+assert.equal(WALK_STEPS.length,12);assert.ok(ATLAS_QUESTIONS.length>=25);
+assert.equal(walkRead("chart",{symbol:"TEST",bars:0}).ready,false);
+assert.equal(walkRead("chart",{symbol:"TEST",bars:100}).ready,true);
+assert.match(walkRead("chart",{symbol:"TEST",bars:100}).text,/200 required/);
+assert.equal(walkRead("stop",{entry:100,stop:0,side:"Long"}).ready,false);
+assert.equal(walkRead("stop",{entry:100,stop:98,side:"Long"}).ready,true);
+assert.equal(walkRead("target",{entry:100,target:99,side:"Long"}).ready,false);
+assert.match(walkRead("review",{entry:100,stop:102,target:96,side:"Short"}).text,/2.00R/);
+assert.equal(walkRead("draw",{entry:100,stop:98,target:104,side:"Long",validationError:true}).ready,false);
+assert.equal(walkRead("inspect",{}).ready,false);
+console.log("PASS: guided inputs, missing values, 12 step workflow, 30 questions");

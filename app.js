@@ -7,6 +7,7 @@ import { mountSchwabImport, indicatorPosition } from "./schwab-watchlist.js";
 import { universePage, evaluateRLUniverseBars, normalizeRLBars } from "./rl-universe.js";
 import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
 import { publicDataText, publicDataError, positiveOrNull, draftBracketRead } from "./desk-guidance.js";
+import { WALK_STEPS, walkRead, ATLAS_QUESTIONS } from "./atlas-walkthrough.js";
 import { futuresChartBiasView } from "./futures-chart-bias.js";
 import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
 
@@ -37,6 +38,8 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   let activeInstrumentSymbol = "", plannerEntryAutoFilled = true;
   let chartViewMode="rl";
   let futuresBiasChartState=null;
+  let atlasWalkIndex=0, atlasWalkSaved=null, atlasWalkFinished=false, atlasWalkNotice="", atlasWalkSymbol="", atlasWalkInterval="";
+  let chartHeightOverride=null,chartSizeRAF=0,chartDragHeight=null;
   let lastDeskHint="Choose an instrument or feature to begin.", lastDeskArea="", guideJourneyActive=false, atlasFollowAlong=false, atlasFollowVoice=false;
   let scannerReviewSummary="", lastGuideSnapshot="", guideChatContext=null;
   let rlPullbackEnabled = true, rlPullbackSetup = null, currentRLPullback = null;
@@ -199,19 +202,20 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
       futureBarPlans = Array.isArray(savedFuturePlans) ? savedFuturePlans : [];
       futureEditingPlanId = null;
       watchlistSignals.clear(); watchlistSignalsRetrievedAt = null;
-      currentBars = []; replayIndex = -1; chartPanOffset = 0; chartZoom = 1; futuresBiasChartState=null;
+      currentBars = []; replayIndex = -1; chartPanOffset = 0; chartZoom = 1; futuresBiasChartState=null; atlasWalkIndex=0;atlasWalkSaved=null;atlasWalkFinished=false;atlasWalkSymbol="";atlasWalkInterval="";atlasWalkNotice="";atlasFollowAlong=false;atlasFollowVoice=false;
       selectedChartSymbol = ""; studyBars = []; studySymbolValue = "";
       loadedUserId = null;
       loadingUserId = null;
       cloudReady = false;
     }
+    for(const id of ["atlasFollow","deskGuideToggle"]){$(id).setAttribute("aria-pressed",String(atlasFollowAlong));$(id).textContent="Follow Along: "+(atlasFollowAlong?"On":"Off");}
     if (userId) {
       setSessionVisibility(true);
       if (loadedUserId !== userId && loadingUserId !== userId) loadUserData();
     } else {
       watchlist = []; journal = []; calendarEvents = [];
       futureBarPlans = []; futureEditingPlanId = null;
-      currentBars = []; replayIndex = -1; chartPanOffset = 0; chartZoom = 1; futuresBiasChartState=null;
+      currentBars = []; replayIndex = -1; chartPanOffset = 0; chartZoom = 1; futuresBiasChartState=null; atlasWalkIndex=0;atlasWalkSaved=null;atlasWalkFinished=false;atlasWalkSymbol="";atlasWalkInterval="";atlasWalkNotice="";atlasFollowAlong=false;atlasFollowVoice=false;
       studyBars = []; selectedChartSymbol = ""; studySymbolValue = ""; currentFundamentals = null;
       loadedUserId = null; loadingUserId = null; cloudReady = false;
       setSessionVisibility(false);
@@ -567,7 +571,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   renderRLGuide();refreshRLUniverse();
   document.querySelectorAll("a.brand[href=\"#\"]").forEach(link=>link.addEventListener("click",event=>{event.preventDefault();go("overview");}));
   document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
-  $("menuToggle").addEventListener("click", () => $("sidebar").classList.toggle("open"));
+  $("menuToggle").addEventListener("click", () => {closeInstrumentPicker();setAtlasOpen(false);$("sidebar").classList.toggle("open");});
   $("directoryNav").addEventListener("click",()=>{go("markets");requestAnimationFrame(()=>{const target=$("marketLibraryPanel");revealDeskTarget(target);target?.setAttribute("open","");});});
   $("scannerDockToggle").addEventListener("click",()=>{const dock=$("scannerDock");const open=dock.classList.toggle("open");$("scannerDockToggle").classList.toggle("active",open);$("scannerDockToggle").setAttribute("aria-expanded",String(open));});
   document.querySelectorAll("[data-scan-preset]").forEach(button=>button.addEventListener("click",()=>{
@@ -819,7 +823,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   function selectActiveInstrument(symbol, options={}) {
     const item=marketItemForSymbol(symbol);if(!item)return;
     const changed=selectedChartSymbol!==item.symbol;
-    if(changed){rlPullbackSetup=null;renderRLPullbackSetup();resetFundamentals();}
+    if(changed){rlPullbackSetup=null;renderRLPullbackSetup();resetFundamentals();if(atlasFollowAlong&&atlasWalkSymbol&&atlasWalkSymbol!==item.symbol){atlasWalkIndex=0;atlasWalkSaved=null;atlasWalkFinished=false;atlasWalkSymbol="";atlasWalkInterval="";atlasWalkNotice="Instrument changed. Confirm the new symbol before continuing.";}}
     selectedChartSymbol=item.symbol;
     $("chartSymbol").value=item.symbol;
     if(![...$("rlGuideSymbol").options].some(option=>option.value===item.symbol))$("rlGuideSymbol").append(new Option(item.symbol+" · "+(item.name||item.type),item.symbol));
@@ -849,11 +853,11 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
       const items=group.symbols.map(symbol=>MARKET_LIBRARY_BY_SYMBOL.get(symbol)).filter(item=>item&&(asset==="all"||item.type===asset)&&(!query||[item.symbol,item.displaySymbol,item.name,group.label].some(value=>String(value||"").toLowerCase().includes(query))));
       if(!items.length)return "";
       const expanded = Boolean(query) || sector !== "all" || openGroups.has(group.id);
-      return '<details class="instrument-sector-list" data-group="'+safe(group.id)+'"'+(expanded?" open":"") + '><summary><b>'+safe(group.label)+'</b><small>'+items.length+' symbols · tap to expand</small></summary><div class="instrument-sector-items"><button type="button" class="secondary-btn instrument-group-scan" data-scan-sector="'+safe(group.id)+'">Scan entire sector · ' +group.symbols.length+' symbols ↗</button>'+items.map(item=>{
+      return '<section class="instrument-sector-card"><details class="instrument-sector-list" data-group="'+safe(group.id)+'"'+(expanded?" open":"") + '><summary><b>'+safe(group.label)+'</b><small>'+items.length+' symbols · tap to expand</small></summary><div class="instrument-sector-items">'+items.map(item=>{
         const q=quoteCache.get(item.symbol),active=item.symbol===activeInstrumentSymbol;
         const quoteText=q&&!q.error&&Number(q.price)>0?price(q.price):(q?.error?"Quote unavailable":"Select for quote");
         return '<button type="button" class="instrument-result '+(active?"active":"")+'" data-select-instrument="'+safe(item.symbol)+'"><span class="instrument-result-code"><b>'+safe(item.displaySymbol||item.symbol)+'</b><small>'+safe(item.name)+'</small></span><span class="instrument-result-data"><b>'+safe(quoteText)+'</b><small>'+safe(item.type)+(Number.isFinite(q?.changePercent)?" · "+(q.changePercent>0?"+":"")+q.changePercent.toFixed(2)+"%":"")+'</small></span></button>';
-      }).join("")+'</div></details>';
+      }).join("")+'</div></details><button type="button" class="secondary-btn instrument-group-scan" data-scan-sector="'+safe(group.id)+'">Scan sector · '+group.symbols.length+' symbols ↗</button></section>';
     }).join("");
     host.innerHTML=groups||'<div class="empty-state">'+(matching.length?"Choose matching instruments in the dropdown above.":"No symbols match these filters.")+'</div>';
     host.querySelectorAll("[data-select-instrument]").forEach(button=>button.addEventListener("click",()=>selectActiveInstrument(button.dataset.selectInstrument,{closePicker:false})));
@@ -871,15 +875,18 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   $("rlGuideInterval").addEventListener("change",()=>{selectedInterval=$("rlGuideInterval").value;document.querySelectorAll("[data-interval]").forEach(x=>x.classList.toggle("active",x.dataset.interval===selectedInterval));chartZoom=1;chartPanOffset=0;loadChart();});
   function updateGuideInterval(){if($("rlGuideInterval"))$("rlGuideInterval").value=selectedInterval;}
   function closeInstrumentPicker() {
-    $("instrumentFloatOpen").setAttribute("aria-expanded","false");
+    $("instrumentFloatOpen").setAttribute("aria-expanded","false");$("rightInstrumentToggle").setAttribute("aria-expanded","false");
     $("instrumentPickerBackdrop").hidden=true;
     document.body.classList.remove("instrument-picker-open");
+    if(!$("sidebar").classList.contains("open"))document.querySelector(".main").inert=false;
     renderDeskCoach();
   }
   function openInstrumentPicker() {
-    $("instrumentFloatOpen").setAttribute("aria-expanded","true");
+    $("instrumentFloatOpen").setAttribute("aria-expanded","true");$("rightInstrumentToggle").setAttribute("aria-expanded","true");
+    $("sidebar").classList.remove("open");
     setAtlasOpen(false);
     document.body.classList.add("instrument-picker-open");
+    document.querySelector(".main").inert=true;
     $("instrumentPickerBackdrop").hidden=false;
     $("instrumentPicker").scrollTop=0; $("instrumentPickerClose").focus({preventScroll:true});
     renderInstrumentPicker();renderDeskCoach();
@@ -887,6 +894,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   $("instrumentFloatOpen").addEventListener("click",openInstrumentPicker);
   $("instrumentFloatBrowse").addEventListener("click",openInstrumentPicker);
   $("deskInstrumentQuick").addEventListener("click",openInstrumentPicker);
+  $("rightInstrumentToggle").addEventListener("click",openInstrumentPicker);
   window.addEventListener("rol-global-symbol-change",event=>{
     const item=marketItemForSymbol(event.detail?.symbol);
     if(item&&item.symbol!==activeInstrumentSymbol)selectActiveInstrument(item.symbol,{closePicker:false});
@@ -932,6 +940,19 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   $("eventSymbol").addEventListener("change",()=>{const item=marketItemForSymbol($("eventSymbol").value);if(item)selectActiveInstrument(item.symbol);});
   $("symbolInput").addEventListener("change",()=>{const item=marketItemForSymbol($("symbolInput").value);if(item)selectActiveInstrument(item.symbol);});
   document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("instrumentPickerBackdrop").hidden)closeInstrumentPicker();});
+  let edgeGesture=null;
+  document.addEventListener("touchstart",event=>{
+    const t=event.touches[0];
+    if(event.touches.length!==1||!t||event.target.closest("input,select,textarea,button,canvas,dialog[open],#atlasPanel,#instrumentPicker,#sidebar")){edgeGesture=null;return;}
+    edgeGesture=t.clientX<18?{side:"left",x:t.clientX,y:t.clientY}:t.clientX>innerWidth-18?{side:"right",x:t.clientX,y:t.clientY}:null;
+  },{passive:true});
+  document.addEventListener("touchend",event=>{
+    const g=edgeGesture,t=event.changedTouches[0];edgeGesture=null;
+    if(!g||!t||Math.abs(t.clientY-g.y)>55)return;
+    if(g.side==="left"&&t.clientX-g.x>75){closeInstrumentPicker();setAtlasOpen(false);$("sidebar").classList.add("open");}
+    if(g.side==="right"&&g.x-t.clientX>75)openInstrumentPicker();
+  },{passive:true});
+  document.addEventListener("touchcancel",()=>{edgeGesture=null;},{passive:true});
   document.addEventListener("rolyfe:use-quote-in-plan",()=>{
     const quote=quoteCache.get(activeInstrumentSymbol);
     if(! $("instrumentLimitPrice").value && quote && !quote.error)$("instrumentLimitPrice").value=String(quote.price);
@@ -1597,7 +1618,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   }
   function redrawChartAndPanels() {
     if($("chartTheme").value!==chartThemeName)$("chartTheme").value=chartThemeName;
-    const bars=replayBars();drawChart(bars);drawIndicatorPanels(bars);renderMarketHealth(bars);updateReplayUI();renderFuturePlanShelf();
+    const bars=replayBars();drawChart(bars);drawIndicatorPanels(bars);renderMarketHealth(bars);updateReplayUI();renderFuturePlanShelf();updateChartSizeReadout();renderWalkthrough();
   }
   $("chartStyle").addEventListener("change",()=>{chartStyle=$("chartStyle").value;redrawChartAndPanels();});
   $("replaySlider").addEventListener("input",()=>{stopReplay();replayIndex=Number($("replaySlider").value);redrawChartAndPanels();});
@@ -1727,6 +1748,10 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     if(closeDialog)$("futurePlanDialog").close?.();
     renderFuturePlanShelf();redrawChartAndPanels();
     $("chartStatus").textContent="Saved historical "+plan.side+" study at "+dateValue(plan.anchorTime).toLocaleString()+(plan.targets.length?". Illustrative bars are shown at the saved replay candle.":". Entry observation only; no first target or projected bars.");
+    if(atlasFollowAlong&&atlasWalkIndex<=9&&atlasWalkIndex>=3&&positiveOrNull(plan.stop)!==null&&positiveOrNull(plan.targets?.[0])!==null){
+      atlasWalkSaved={id:plan.id,symbol:plan.symbol,interval:plan.interval,summary:plan.side+" · Entry "+price(plan.entry)+" · Stop "+price(plan.stop)+" · T1 "+price(plan.targets[0])};
+      atlasWalkIndex=10;atlasWalkNotice="";
+    }
     renderDeskCoach();
     return plan;
   }
@@ -1768,6 +1793,30 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   $("zoomIn").addEventListener("click",()=>zoomChartAt(.8));
   $("zoomOut").addEventListener("click",()=>zoomChartAt(1.25));
   $("zoomReset").addEventListener("click",()=>{chartZoom=1;chartPanOffset=0;redrawChartAndPanels();});
+  const chartFrame=$("chartCanvasFrame"),chartStage=$("chartViewport");
+  function updateChartSizeReadout(){
+    const zoom=$("chartZoomReadout");if(zoom)zoom.textContent=Number(1/chartZoom).toFixed(2).replace(/\.?0+$/,"")+"×";
+    if(chartHeightOverride===null){$("chartHeightValue").textContent="Auto";}
+    else {$("chartHeightValue").textContent=chartHeightOverride+" px";$("chartHeightRange").value=String(chartHeightOverride);}
+  }
+  function redrawResizedChart(){cancelAnimationFrame(chartSizeRAF);chartSizeRAF=requestAnimationFrame(()=>{if($("priceChart").getClientRects().length)drawChart(replayBars());});}
+  function setChartHeight(value){chartHeightOverride=value===null?null:Math.min(1100,Math.max(260,Math.round(Number(value)/10)*10));if(chartHeightOverride===null)chartFrame.style.removeProperty("--manual-chart-height");else chartFrame.style.setProperty("--manual-chart-height",chartHeightOverride+"px");updateChartSizeReadout();redrawResizedChart();}
+  $("chartHeightRange").addEventListener("input",event=>setChartHeight(event.target.value));
+  $("chartHeightReset").addEventListener("click",()=>setChartHeight(null));
+  const resizeHandle=$("chartHeightHandle");
+  resizeHandle.addEventListener("pointerdown",event=>{if(event.button!==0)return;chartDragHeight={y:event.clientY,height:chartFrame.getBoundingClientRect().height};resizeHandle.setPointerCapture?.(event.pointerId);event.preventDefault();});
+  resizeHandle.addEventListener("pointermove",event=>{if(chartDragHeight)setChartHeight(chartDragHeight.height+event.clientY-chartDragHeight.y);});
+  for(const type of ["pointerup","pointercancel","lostpointercapture"])resizeHandle.addEventListener(type,()=>{chartDragHeight=null;});
+  function exitChartScreen(){if(document.fullscreenElement===chartStage&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});chartStage.classList.remove("chart-fallback-fullscreen");document.body.classList.remove("chart-stage-open");$("chartFullscreen").textContent="Full screen";redrawResizedChart();}
+  $("chartFullscreen").addEventListener("click",async()=>{
+    if(document.fullscreenElement===chartStage||chartStage.classList.contains("chart-fallback-fullscreen")){exitChartScreen();return;}
+    try{if(typeof chartStage.requestFullscreen!=="function")throw Error("Fullscreen unavailable");await chartStage.requestFullscreen();}
+    catch{chartStage.classList.add("chart-fallback-fullscreen");document.body.classList.add("chart-stage-open");}
+    $("chartFullscreen").textContent="Exit full screen";redrawResizedChart();
+  });
+  document.addEventListener("fullscreenchange",()=>{if(document.fullscreenElement!==chartStage&&!chartStage.classList.contains("chart-fallback-fullscreen"))$("chartFullscreen").textContent="Full screen";redrawResizedChart();});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&chartStage.classList.contains("chart-fallback-fullscreen"))exitChartScreen();});
+  if("ResizeObserver" in window)new ResizeObserver(redrawResizedChart).observe(chartFrame);
   const interactiveChart=$("priceChart"),chartPointers=new Map();
   let chartDragSession=null,chartPinchSession=null;
   function chartXRatio(clientX){
@@ -1963,6 +2012,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
 
   async function loadChart() {
     if(!userId)return;
+    if(atlasFollowAlong&&atlasWalkInterval&&atlasWalkInterval!==selectedInterval&&atlasWalkIndex>=2){atlasWalkIndex=1;atlasWalkSaved=null;atlasWalkFinished=false;atlasWalkNotice="Timeframe changed. Confirm the new chart before continuing.";atlasWalkInterval="";}
     const item=getMarketItem(selectedChartSymbol), owner=userId, symbolAtLoad=selectedChartSymbol, intervalAtLoad=selectedInterval, epoch=++chartLoadEpoch;
     chartLoadAbort?.abort();const controller=new AbortController();chartLoadAbort=controller;
     const current=()=>owner===userId&&epoch===chartLoadEpoch&&symbolAtLoad===selectedChartSymbol&&intervalAtLoad===selectedInterval;
@@ -2226,9 +2276,12 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
         context.push("Current replay study: entry "+price(p.entry)+", stop "+(positiveOrNull(p.stop)===null?"not set":price(p.stop))+", targets "+(p.targets||[]).map(t=>price(t)).join(", ")+". "+evaluateFuturePlan(p,replayWindow).label);
       }
       const detailed=localGuide.respond(question,context.join(nl),{symbol:selectedChartSymbol,pageTitle:"RO’Lyfe Trading Desk",language:"English"});
-      const answer=publicDataText((/where (am I|are we)|current (screen|page|step)|what (step|page|screen)|guided review|what should I do next/i.test(question)?deskLocation()+". "+sectionGuideHint()+"\n\n"+snapshot:deskLocation()+"\n\n"+snapshot+"\n\n"+detailed));
+      const faq=ATLAS_QUESTIONS.find(item=>item[1].toLowerCase()===question.toLowerCase());
+      const walk=atlasFollowAlong&&!atlasWalkFinished?WALK_STEPS[atlasWalkIndex]:null;
+      const walkContext=walk?"Step "+(atlasWalkIndex+1)+"/"+WALK_STEPS.length+" · "+walk.title+". "+walk.instruction+"\n"+walkRead(walk.id,walkInput()).text:"";
+      const answer=publicDataText((/where (am I|are we)|current (screen|page|step)|what (step|page|screen)|guided review|what should I do next/i.test(question)?deskLocation()+". "+(walkContext||sectionGuideHint())+"\n\n"+snapshot:deskLocation()+"\n\n"+(faq?faq[2]:detailed)+"\n\n"+snapshot+(walkContext?"\n\n"+walkContext:"")));
       pending.remove();
-      appendAtlas(answer,"assistant");if(atlasVoiceEnabled)speakAtlas(/risk|journal|plan|account/i.test(question)?"Your private calculation and guidance are displayed on screen.":answer);
+      appendAtlas(answer,"assistant");if(atlasVoiceEnabled)speakAtlas(faq?faq[2]:(walk?walk.instruction:"Your current desk review is displayed on screen."));
       $("atlasStatus").textContent="ATLAS LOCAL GUIDE · NO CLOUD AI REQUEST";
 
     }catch(err){
@@ -2519,7 +2572,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   const readAtlasSetting=(key,fallback)=>{try{const value=localStorage.getItem(key);return value===null?fallback:value;}catch{return fallback;}};
   let atlasVoiceEnabled=readAtlasSetting(ATLAS_VOICE_KEY,"true")==="true",atlasRecognition=null;
   let atlasVoiceVolume=Math.max(0,Math.min(100,Number(readAtlasSetting(ATLAS_VOLUME_KEY,"65"))||0));
-  let atlasLastSpoken="",atlasPreferredVoice=null;
+  let atlasLastSpoken="",atlasPreferredVoice=null,atlasUtterance=null,atlasSpeechWatchdog=null;
   function updateAtlasVoiceButton(){
     $("atlasSpeak").setAttribute("aria-pressed",String(atlasVoiceEnabled));
     $("atlasSpeak").textContent=atlasVoiceEnabled?"🔊 Voice: On":"🔇 Voice: Off";
@@ -2534,10 +2587,10 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
       $("atlasVoiceStatus").textContent="Speech playback is not supported by this browser.";
       return;
     }
-    const voices=window.speechSynthesis.getVoices?.()||[];
+    const voices=(window.speechSynthesis.getVoices?.()||[]).filter(v=>v.localService!==false);
     const saved=readAtlasSetting(ATLAS_DEVICE_VOICE_KEY,"auto");
     select.replaceChildren();
-    const automatic=document.createElement("option");automatic.value="auto";automatic.textContent="Automatic · match page language";select.appendChild(automatic);
+    const automatic=document.createElement("option");automatic.value="auto";automatic.textContent="Automatic · English local guidance";select.appendChild(automatic);
     voices.slice().sort((a,b)=>(a.lang+" "+a.name).localeCompare(b.lang+" "+b.name)).forEach(voice=>{
       const option=document.createElement("option");
       option.value=voice.name+"|"+voice.lang;
@@ -2550,8 +2603,8 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   }
   function findAtlasVoice(){
     if(!("speechSynthesis" in window))return null;
-    const voices=window.speechSynthesis.getVoices?.()||[];
-    const language=selectedAtlasLanguage();
+    const voices=(window.speechSynthesis.getVoices?.()||[]).filter(v=>v.localService!==false);
+    const language={locale:"en-US",code:"en"};
     const locale=String(language.locale||"en-US").toLowerCase();
     const languageCode=String(language.code||locale.split("-")[0]).toLowerCase().split("-")[0];
     const selected=$("atlasVoiceSelect")?.value||"auto";
@@ -2561,43 +2614,50 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     }
     return voices.find(voice=>voice.lang?.toLowerCase()===locale)
       ||voices.find(voice=>voice.lang?.toLowerCase().startsWith(languageCode))
-      ||voices.find(voice=>voice.default)
       ||null;
   }
   function setAtlasOpen(open){
     $("atlasPanel").hidden=!open;
     $("atlasToggle").setAttribute("aria-expanded",String(open));
     document.body.classList.toggle("atlas-open",open);
-    if(open){renderDeskCoach();$("atlasInput").focus();}
+    if(open){closeInstrumentPicker();renderDeskCoach();$("atlasClose").focus({preventScroll:true});}
     else if(atlasRecognition){try{atlasRecognition.stop();}catch{}}
   }
   $("atlasToggle").addEventListener("click",()=>setAtlasOpen($("atlasPanel").hidden));
+  $("atlasCoachOpen").addEventListener("click",()=>setAtlasOpen(true));
   $("atlasClose").addEventListener("click",()=>setAtlasOpen(false));
-  function speakAtlas(text){
-    const speech=String(text||"").trim();
-    atlasLastSpoken=speech;
-    if(!speech)return;
-    if(!atlasVoiceEnabled){$("atlasVoiceStatus").textContent="Turn Atlas Voice On to hear spoken replies.";return;}
-    if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined"){
-      $("atlasVoiceStatus").textContent="Speech playback is not supported by this browser. Text replies are still available.";
-      return;
-    }
-    try{
-      refreshAtlasVoices();
-      window.speechSynthesis.cancel();
-      const language=selectedAtlasLanguage();
-      const utterance=new SpeechSynthesisUtterance(speech.slice(0,4500));
-      utterance.lang=language.locale||"en-US";
-      atlasPreferredVoice=findAtlasVoice();
-      if(atlasPreferredVoice)utterance.voice=atlasPreferredVoice;
-      utterance.rate=0.96;utterance.pitch=1;
-      utterance.volume=Math.max(0,Math.min(1,atlasVoiceVolume/100));
-      utterance.onstart=()=>{$("atlasVoiceStatus").textContent="Atlas is speaking…";};
-      utterance.onend=()=>{$("atlasVoiceStatus").textContent="Atlas voice ready · "+language.name;};
-      utterance.onerror=()=>{$("atlasVoiceStatus").textContent="Voice playback failed. Try another installed device voice.";};
-      window.speechSynthesis.speak(utterance);
-    }catch(error){$("atlasVoiceStatus").textContent=error.message||"Could not start Atlas voice playback.";}
+  function setAtlasVoiceFeedback(message){
+    for(const id of ["atlasVoiceStatus","atlasVoiceFeedback","deskVoiceFeedback"]){const el=$(id);if(el)el.textContent=message;}
   }
+  function speakAtlas(text){
+    const speech=String(text||"").trim();atlasLastSpoken=speech;if(!speech)return;
+    if(!atlasVoiceEnabled){setAtlasVoiceFeedback("Voice is off. Tap Test voice to enable.");return;}
+    if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined"){setAtlasVoiceFeedback("This browser has no speech playback. Try your device browser or check text-to-speech settings.");return;}
+    try{
+      refreshAtlasVoices();clearTimeout(atlasSpeechWatchdog);
+      window.speechSynthesis.cancel();window.speechSynthesis.resume();
+      const allVoices=window.speechSynthesis.getVoices?.()||[];
+      atlasPreferredVoice=findAtlasVoice();
+      if(allVoices.length&&!atlasPreferredVoice){setAtlasVoiceFeedback("No local English voice found. Install an English device text-to-speech voice.");return;}
+      const utterance=new SpeechSynthesisUtterance(speech.slice(0,3000));
+      atlasUtterance=utterance;utterance.lang="en-US";if(atlasPreferredVoice)utterance.voice=atlasPreferredVoice;
+      utterance.rate=.94;utterance.pitch=1;utterance.volume=Math.max(0,Math.min(1,atlasVoiceVolume/100));
+      let started=false;
+      utterance.onstart=()=>{if(atlasUtterance!==utterance)return;started=true;clearTimeout(atlasSpeechWatchdog);setAtlasVoiceFeedback("Atlas is speaking…");};
+      utterance.onend=()=>{if(atlasUtterance!==utterance)return;clearTimeout(atlasSpeechWatchdog);atlasUtterance=null;setAtlasVoiceFeedback("Voice ready · local English");};
+      utterance.onerror=()=>{if(atlasUtterance!==utterance)return;clearTimeout(atlasSpeechWatchdog);atlasUtterance=null;setAtlasVoiceFeedback("Voice playback failed. Check Android text-to-speech, media volume, then tap Test voice.");};
+      setAtlasVoiceFeedback("Starting voice…");
+      window.speechSynthesis.speak(utterance);
+      atlasSpeechWatchdog=setTimeout(()=>{if(!started&&atlasUtterance===utterance)setAtlasVoiceFeedback("No audible-start confirmation. Check media volume and device speech settings; try Test voice again.");},4500);
+    }catch{setAtlasVoiceFeedback("Could not start local voice. Check device speech settings.");}
+  }
+  function testAtlasVoice(){
+    atlasVoiceEnabled=true;if(atlasFollowAlong)atlasFollowVoice=true;if(atlasVoiceVolume===0){atlasVoiceVolume=65;$("atlasVoiceVolume").value="65";$("atlasVoiceVolumeValue").textContent="65%";}
+    try{localStorage.setItem(ATLAS_VOICE_KEY,"true");}catch{}
+    updateAtlasVoiceButton();$("deskGuideVoice").textContent="Spoken guidance: "+(atlasFollowVoice?"On":"Off");$("deskGuideVoice").setAttribute("aria-pressed",String(atlasFollowVoice));speakAtlas("Hello. I am Atlas. Your trading desk voice is ready.");
+  }
+  $("atlasTestVoice").addEventListener("click",testAtlasVoice);
+  $("deskTestVoice").addEventListener("click",testAtlasVoice);
   $("atlasSpeak").addEventListener("click",()=>{
     atlasVoiceEnabled=!atlasVoiceEnabled;
     try{localStorage.setItem(ATLAS_VOICE_KEY,String(atlasVoiceEnabled));}catch{}
@@ -2608,7 +2668,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   $("atlasVoiceSelect").addEventListener("change",()=>{
     try{localStorage.setItem(ATLAS_DEVICE_VOICE_KEY,$("atlasVoiceSelect").value);}catch{}
     atlasPreferredVoice=findAtlasVoice();
-    $("atlasVoiceStatus").textContent=atlasPreferredVoice?"Voice selected · "+atlasPreferredVoice.name:"Voice will automatically match the page language.";
+    $("atlasVoiceStatus").textContent=atlasPreferredVoice?"Voice selected · "+atlasPreferredVoice.name:"Voice will use an English device voice.";
   });
   $("atlasVoiceVolume").addEventListener("input",()=>{
     atlasVoiceVolume=Number($("atlasVoiceVolume").value);
@@ -2628,6 +2688,8 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     if(!Recognition){$("atlasVoiceStatus").textContent="Voice input is not supported in this browser. Use device keyboard dictation.";return;}
     if(atlasRecognition){try{atlasRecognition.stop();}catch{}atlasRecognition=null;return;}
     atlasRecognition=new Recognition();
+    if(!("processLocally" in atlasRecognition)){atlasRecognition=null;setAtlasVoiceFeedback("Private on-device microphone recognition is unavailable here. Please type your question.");return;}
+    atlasRecognition.processLocally=true;
     atlasRecognition.lang=selectedAtlasLanguage().locale||"en-US";
     atlasRecognition.interimResults=false;atlasRecognition.maxAlternatives=1;
     atlasRecognition.onstart=()=>{$("atlasVoiceStatus").textContent="Listening · speak your trading question…";$("atlasVoice").setAttribute("aria-pressed","true");};
@@ -2775,8 +2837,8 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     if(area.includes("execution")||area.includes("options"))return "Verify the selected instrument, quote status and paper ticket before calculating. No broker orders.";
     if(area.includes("journal"))return "Review or record your private paper study. Atlas does not read journal entries aloud automatically.";
     if(area.includes("chart"))return "Check the chart title, selected symbol, timeframe and available history. The emerald RL chart is the strategy view.";
-    if(area.includes("lesson")||area.includes("step-by-step"))return "Choose a lesson and open its exact section. You can return here from any workspace.";
-    return "Choose a workspace or the RL chart above. Follow Along stays active as you move between sections.";
+    if(area.includes("lesson")||area.includes("step-by-step"))return "Choose a lesson or start Follow Along.";
+    return "Choose a workspace or start Follow Along.";
   }
   function deskResultSummary(explicit=false){
     const area=deskLocation().toLowerCase();
@@ -2807,6 +2869,93 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     if(explicit){values.push("Candle "+dateValue(bar.t).toLocaleString());const ema=currentRLPullback?.ema200;if(Number.isFinite(ema))values.push("EMA200 "+price(ema));}
     return values.join(" · ");
   }
+  function walkInput(){
+    const anchor=replayBars().at(-1),formOpen=$("futurePlanDialog").open;
+    const input=id=>$(id)?.value||"";
+    const draftEntry=formOpen?input("futurePlanEntry"):null;
+    const saved=atlasWalkSaved&&atlasWalkSaved.symbol===selectedChartSymbol&&atlasWalkSaved.interval===selectedInterval?atlasWalkSaved:null;
+    const plan=saved?futureBarPlans.find(p=>p.id===saved.id):null;
+    return {symbol:activeInstrumentSymbol||selectedChartSymbol,interval:selectedInterval.toUpperCase(),bars:currentBars.length,
+      anchor:anchor?dateValue(anchor.t).toLocaleString():null,close:anchor?.c,latest:replayIndex===currentBars.length-1,
+      side:formOpen?input("futurePlanSide"):null,scenario:formOpen?input("futurePlanScenario"):null,
+      entry:formOpen?(draftEntry||anchor?.c):null,defaultEntry:formOpen&&!draftEntry,stop:formOpen?input("futurePlanStop"):null,target:formOpen?input("futurePlanTarget1"):null,
+      count:formOpen?input("futurePlanCount"):null,style:formOpen?input("futurePlanStyle"):null,validationError:formOpen&&atlasWalkIndex>=8&&atlasWalkIndex<=9?collectFuturePlanDraft().error:null,
+      saved:plan?saved:null,outcome:plan?evaluateFuturePlan(plan,replayBars()).label:null};
+  }
+  function renderWalkthrough(){
+    if(!atlasFollowAlong){document.querySelectorAll("[data-atlas-walk]").forEach(node=>node.hidden=true);return;}
+    const item=atlasWalkFinished?null:WALK_STEPS[atlasWalkIndex]||WALK_STEPS[0];
+    const read=item?walkRead(item.id,walkInput()):{text:"Practice walkthrough complete. Open the study again or start over.",ready:true};
+    const location=$("futurePlanDialog").open?"future":!$("instrumentPickerBackdrop").hidden?"instrument":!$("atlasPanel").hidden?"chat":"desk";
+    document.querySelectorAll("[data-atlas-walk]").forEach(card=>{
+      const write=(selector,value)=>{const n=card.querySelector(selector);if(n.textContent!==value)n.textContent=value;};
+      card.hidden=card.dataset.atlasWalk!==location;
+      write("[data-walk-progress]",item?"Step "+(atlasWalkIndex+1)+" / "+WALK_STEPS.length:"Complete");
+      write("[data-walk-title]",item?.title||"Study complete");
+      write("[data-walk-instruction]",item?.instruction||"Review your historical study or begin a new one.");
+      write("[data-walk-value]",atlasWalkNotice||read.text);
+      card.querySelector("[data-walk-value]").dataset.ready=String(read.ready);
+      card.querySelector("[data-walk-back]").disabled=!item||atlasWalkIndex===0;
+      write("[data-walk-show]",item?"Show me":"Saved studies");
+      write("[data-walk-next]",item?(item.nextLabel||"Next step"):"Start again");
+    });
+    $("deskCoach").classList.toggle("walk-active",true);
+  }
+  function walkShow(){
+    if(!atlasFollowAlong)return;
+    const item=WALK_STEPS[atlasWalkIndex];
+    if(atlasWalkFinished){setAtlasOpen(false);jumpDeskSection("notebook");return;}
+    if(!item)return;
+    document.querySelectorAll(".atlas-step-focus").forEach(n=>n.classList.remove("atlas-step-focus"));
+    const highlight=id=>{const el=$(id);if(!el)return;el.closest("details")?.setAttribute("open","");el.classList.add("atlas-step-focus");el.scrollIntoView({block:"center",behavior:"auto"});};
+    if(item.id==="symbol"){if($("futurePlanDialog").open)$("futurePlanDialog").close();openInstrumentPicker();return;}
+    closeInstrumentPicker();setAtlasOpen(false);
+    if(["chart","replay","inspect","outcome"].includes(item.id)){
+      if($("futurePlanDialog").open)$("futurePlanDialog").close();
+      jumpDeskSection(item.id==="replay"||item.id==="outcome"?"replay":"rlchart");
+      return;
+    }
+    if(!$("futurePlanDialog").open){enableRLPullbackIndicator();go("markets",{scrollTop:false});revealDeskTarget($("primaryChartPanel"));openFuturePlanDialog();}
+    if(!$("futurePlanDialog").open)return;
+    const targets={direction:"futurePlanSide",entry:"futurePlanEntry",stop:"futurePlanStop",target:"futurePlanTarget1",appearance:"futurePlanCount",review:"futureDraftResult",draw:"futureDraftResult"};
+    if(item.id==="appearance")$("futureAdvanced").open=true;
+    requestAnimationFrame(()=>highlight(targets[item.id]));
+    renderWalkthrough();
+  }
+  function startAtlasWalk(){
+    atlasWalkIndex=0;atlasWalkSaved=null;atlasWalkFinished=false;atlasWalkNotice="";atlasWalkSymbol="";atlasWalkInterval="";
+    renderWalkthrough();walkShow();
+  }
+  function walkAdvance(){
+    if(!atlasFollowAlong){setFollowAlong(true);return;}
+    if(atlasWalkFinished){startAtlasWalk();return;}
+    const item=WALK_STEPS[atlasWalkIndex],input=walkInput(),read=walkRead(item.id,input);
+    if(!read.ready){atlasWalkNotice=read.text+" Complete this step first.";renderWalkthrough();walkShow();if(atlasFollowVoice)speakAtlas(item.instruction);return;}
+    atlasWalkNotice="";
+    if(item.id==="symbol")atlasWalkSymbol=input.symbol;
+    if(item.id==="chart")atlasWalkInterval=selectedInterval;
+    if(item.id==="draw"){
+      const result=saveFuturePlanDraft(true);
+      if(!result){atlasWalkNotice=$("futurePlanStatus").textContent;renderWalkthrough();return;}
+      atlasWalkSaved={id:result.id,symbol:result.symbol,interval:result.interval,summary:result.side+" · Entry "+price(result.entry)+" · Stop "+price(result.stop)+" · T1 "+price(result.targets[0])};
+      atlasWalkIndex=10;
+    }else if(atlasWalkIndex===WALK_STEPS.length-1){atlasWalkFinished=true;renderWalkthrough();if(atlasFollowVoice)speakAtlas("Walkthrough complete. Review your saved historical study.");return;}
+    else atlasWalkIndex++;
+    renderWalkthrough();walkShow();if(atlasFollowVoice)speakAtlas(WALK_STEPS[atlasWalkIndex].instruction);
+  }
+  document.querySelectorAll("[data-walk-next]").forEach(button=>button.addEventListener("click",walkAdvance));
+  document.querySelectorAll("[data-walk-show]").forEach(button=>button.addEventListener("click",walkShow));
+  document.querySelectorAll("[data-walk-back]").forEach(button=>button.addEventListener("click",()=>{
+    if(atlasWalkIndex>0){atlasWalkIndex--;atlasWalkNotice="";walkShow();renderWalkthrough();}
+  }));
+  document.addEventListener("input",event=>{if(atlasFollowAlong&&event.target.closest("#futurePlanDialog,#instrumentPicker,#primaryChartPanel")){atlasWalkNotice="";renderWalkthrough();}});
+  document.addEventListener("change",event=>{if(atlasFollowAlong&&event.target.closest("#futurePlanDialog,#instrumentPicker,#primaryChartPanel")){atlasWalkNotice="";renderWalkthrough();}});
+  const atlasQuestionSelect=$("atlasSuggestedQuestion");
+  for(const group of [...new Set(ATLAS_QUESTIONS.map(q=>q[0]))]){
+    const optgroup=document.createElement("optgroup");optgroup.label=group;
+    ATLAS_QUESTIONS.filter(q=>q[0]===group).forEach(q=>{const option=document.createElement("option");option.value=q[1];option.textContent=q[1];optgroup.append(option);});atlasQuestionSelect.append(optgroup);
+  }
+  $("atlasAskSuggested").addEventListener("click",()=>{if(atlasQuestionSelect.value){$("atlasInput").value=atlasQuestionSelect.value;$("atlasForm").requestSubmit();}});
   function renderDeskCoach(){
     const location=deskLocation();const hint=lastDeskHint||sectionGuideHint();
     const result=deskResultSummary();
@@ -2814,30 +2963,33 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
       const node=$(id);if(node&&node.textContent!==value)node.textContent=value;
     }
     $("deskCoachActive").hidden=!atlasFollowAlong;
+    $("deskCoach").classList.toggle("walk-active",atlasFollowAlong);renderWalkthrough();
     $("deskGuideReturn").hidden=false;
     const picker=$("instrumentPickerBackdrop");
     if(!picker.hidden)$("instrumentGuideHint").textContent=atlasFollowAlong?hint:"Choose an instrument, then open its chart or scan it.";
     if($("futurePlanDialog").open)$("futureGuideHint").textContent=atlasFollowAlong?hint:"Choose direction and price levels. The draft result below updates as you type.";
   }
   function setFollowAlong(active){
+    const starting=active&&!atlasFollowAlong;
     atlasFollowAlong=active;
-    if(!active){atlasFollowVoice=false;if("speechSynthesis" in window)window.speechSynthesis.cancel();}
+    if(!active){atlasFollowVoice=false;document.querySelectorAll(".atlas-step-focus").forEach(n=>n.classList.remove("atlas-step-focus"));if("speechSynthesis" in window)window.speechSynthesis.cancel();}
     for(const id of ["atlasFollow","deskGuideToggle"]){$(id).setAttribute("aria-pressed",String(active));$(id).textContent="Follow Along: "+(active?"On":"Off");}
+    if(starting){
+      atlasFollowVoice=atlasVoiceEnabled;
+      startAtlasWalk();
+      if(atlasFollowVoice)speakAtlas(WALK_STEPS[0].instruction);
+    }
     $("deskGuideVoice").setAttribute("aria-pressed",String(atlasFollowVoice));$("deskGuideVoice").textContent="Spoken guidance: "+(atlasFollowVoice?"On":"Off");
-    lastDeskHint=sectionGuideHint();
-    renderDeskCoach();
+    lastDeskHint=sectionGuideHint();renderDeskCoach();
   }
-  $("atlasExecute").addEventListener("click",()=>{
-    $("atlasInput").value="Guided review: where am I and what should I do next?";
-    $("atlasForm").requestSubmit();
-  });
+  $("atlasExecute").addEventListener("click",()=>{if(!atlasFollowAlong)setFollowAlong(true);else walkAdvance();});
   $("atlasFollow").addEventListener("click",()=>setFollowAlong(!atlasFollowAlong));
   $("deskGuideToggle").addEventListener("click",()=>setFollowAlong(!atlasFollowAlong));
   $("deskGuideReturn").addEventListener("click",openRLGuide);
   $("deskGuideOpen").addEventListener("click",openRLGuide);
   $("deskGuideVoice").addEventListener("click",()=>{
     if(!atlasFollowAlong)return;
-    atlasFollowVoice=!atlasFollowVoice;$("deskGuideVoice").setAttribute("aria-pressed",String(atlasFollowVoice));$("deskGuideVoice").textContent="Spoken guidance: "+(atlasFollowVoice?"On":"Off");if(!atlasFollowVoice&&"speechSynthesis" in window)window.speechSynthesis.cancel();else if(atlasFollowVoice)speakAtlas(sectionGuideHint());
+    atlasFollowVoice=!atlasFollowVoice;$("deskGuideVoice").setAttribute("aria-pressed",String(atlasFollowVoice));$("deskGuideVoice").textContent="Spoken guidance: "+(atlasFollowVoice?"On":"Off");if(!atlasFollowVoice&&"speechSynthesis" in window)window.speechSynthesis.cancel();else if(atlasFollowVoice){atlasVoiceEnabled=true;updateAtlasVoiceButton();speakAtlas(WALK_STEPS[atlasWalkIndex]?.instruction||sectionGuideHint());}
   });
   $("deskQuickRLChart").addEventListener("click",()=>jumpDeskSection("rlchart"));
   $("deskSectionSelect").addEventListener("change",()=>{const key=$("deskSectionSelect").value;if(key){$("deskSectionSelect").value="";jumpDeskSection(key);}});
@@ -2847,7 +2999,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   function observeDeskControl(event){
     if(!event.isTrusted||!atlasFollowAlong)return;
     const control=event.target.closest("button,select,input[type=checkbox],input[type=range],input[type=number],input[type=search],input[type=text],textarea,summary");
-    if(!control||control.closest("#atlasPanel")||["deskGuideToggle","deskGuideReturn","deskGuideOpen","deskGuideVoice","deskGuideStop","deskSectionSelect","deskQuickRLChart","deskCollapseAll","atlasToggle","signOutBtn"].includes(control.id)||control.closest(".auth-gate"))return;
+    if(!control||control.closest("#atlasPanel,[data-atlas-walk]")||["deskGuideToggle","deskGuideReturn","deskGuideOpen","deskGuideVoice","deskTestVoice","deskGuideStop","deskSectionSelect","deskQuickRLChart","deskCollapseAll","atlasToggle","signOutBtn"].includes(control.id)||control.closest(".auth-gate"))return;
     if(event.type==="click"&&control.matches("select,input"))return;
     const section=control.closest("#instrumentPicker,#futurePlanDialog,#rlLearningGuide,#rlPullbackPanel,#chartReplay,#primaryChartPanel,#scannerPanel,#rlUniversePanel,#view-planner,#view-journal,#view-execution");
     const areas={instrumentPicker:"Instrument selector",futurePlanDialog:"Future Bars & Trade Bracket",rlLearningGuide:"Atlas RL lesson",rlPullbackPanel:"RL setup checklist",chartReplay:"Historical replay",primaryChartPanel:"Market chart",scannerPanel:"Watchlist scanner",rlUniversePanel:"RL setup universe","view-planner":"Paper planner","view-journal":"Paper journal","view-execution":"Paper execution"};
@@ -2859,7 +3011,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     setTimeout(()=>{
       if(section&&section.getClientRects().length&&!section.hidden&&!control.matches("[data-view],[data-scan-chart],[data-select-instrument],.table-action")&&control.id!=="rlGuideAction")lastDeskArea=section.dataset.deskSection||areas[section.id]||"";
       renderDeskCoach();
-      if(atlasFollowAlong&&atlasFollowVoice&&atlasVoiceEnabled&&hint&&event.type==="click"&&!control.matches("input,select,textarea"))speakAtlas(hint);
+      if(atlasFollowAlong&&atlasFollowVoice&&atlasVoiceEnabled&&atlasWalkFinished&&hint&&event.type==="click"&&!control.matches("input,select,textarea"))speakAtlas(hint);
     },0);
   }
   document.addEventListener("click",observeDeskControl,true);
@@ -2875,7 +3027,10 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     renderDeskCoach();
   }
   window.addEventListener("scroll",()=>{clearTimeout(deskScrollTimer);deskScrollTimer=setTimeout(inferVisibleDeskArea,120);},{passive:true});
-  document.addEventListener("rolyfe:instrument-selected",()=>{lastDeskHint=sectionGuideHint();renderDeskCoach();});
+  document.addEventListener("rolyfe:instrument-selected",()=>{
+    if(atlasFollowAlong&&atlasWalkSymbol&&activeInstrumentSymbol!==atlasWalkSymbol){atlasWalkIndex=0;atlasWalkSaved=null;atlasWalkFinished=false;atlasWalkNotice="Instrument changed. Confirm it to restart the practice walkthrough.";atlasWalkSymbol="";}
+    lastDeskHint=sectionGuideHint();renderDeskCoach();
+  });
   // Display-only sanitization at named data/status surfaces, not user-authored notes or required chart attribution.
   function refreshDataPresentation(){
     for(const id of ["chartStatus","chartFootnote","studyChartStatus","fundamentalStatus","scannerStatus","scannerBody","rlUniverseStatus","rlUniverseRows","instrumentSelectedMeta","instrumentFloatChange","rlEntrySource","execUnderlyingMeta","execCryptoSpotMeta","execChainStatus","execChainNote","execError","execResults","watchlistBody","futuresBiasPanel"]){
