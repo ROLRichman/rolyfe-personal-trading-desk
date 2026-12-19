@@ -32,8 +32,8 @@ export function buildFuturePlanBars(plan) {
   const entry = Number(plan?.entry);
   if (!ALLOWED_FUTURE_BAR_COUNTS.has(count) || !Number.isFinite(entry) || entry <= 0) return [];
 
-  const targets = Array.isArray(plan.targets) ? plan.targets.filter(Number.isFinite) : [];
-  const destination = targets.length ? targets[0] : entry;
+  const destination = Array.isArray(plan.targets) ? Number(plan.targets[0]) : NaN;
+  if (!Number.isFinite(destination) || destination <= 0 || destination === entry || (plan.side === "Long" && destination < entry) || (plan.side === "Short" && destination > entry)) return [];
   const stop = Number(plan.stop);
   const riskSpan = Number.isFinite(stop) && stop > 0 ? Math.abs(entry - stop) : entry * 0.002;
   const wickBase = Math.max(riskSpan * 0.18, entry * 0.0005);
@@ -50,3 +50,4 @@ export function buildFuturePlanBars(plan) {
     return { index, o: open, h: high, l: low, c: close };
   });
 }
+

@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="execution.css">
   <link rel="stylesheet" href="setup-library.css">
   <link rel="stylesheet" href="tradingview-news.css">
-  <link rel="stylesheet" href="desk-layout.css?v=20261219-3">
+  <link rel="stylesheet" href="desk-layout.css?v=20261219-6">
 </head>
 <body>
   <section class="auth-gate" id="authGate">
@@ -74,11 +74,34 @@
         <div class="crumb">RO’LYFE <span>/</span> <b id="pageCrumb">OVERVIEW</b></div>
         <div class="top-actions"><span class="market-pill"><i></i> PAPER MODE</span><span class="avatar">RL</span><button class="signout-btn" id="signOutBtn">Sign out</button></div>
       </header>
+      <section class="desk-coach desk-global-guide" id="deskCoach" aria-label="Global Atlas and workspace navigation">
+        <div class="desk-coach-head"><b>✳ Atlas</b><button type="button" class="secondary-btn" id="deskGuideToggle" aria-pressed="false">Follow Along: Off</button><button class="atlas-fab" id="atlasToggle" aria-label="Open Atlas assistant" aria-controls="atlasPanel" aria-expanded="false" hidden>Ask Atlas</button></div>
+        <div class="desk-coach-location-row"><small id="deskCoachLocation">Overview</small><button type="button" id="deskQuickRLChart" class="secondary-btn">RL chart ↗</button></div>
+        <label class="desk-jump"><span>Go to section</span><select id="deskSectionSelect" aria-label="Go to section">
+          <option value="">Choose a section</option><optgroup label="Market research"><option value="watchlist">Watchlists</option><option value="directory">Instrument directory</option><option value="rlchart">RO’Lyfe RL chart</option><option value="rlsetup">RL setup calculator</option><option value="replay">Historical replay</option><option value="futurebars">Future Bars &amp; bracket</option><option value="notebook">Saved replay studies</option><option value="scanner">Watchlist scanner</option><option value="rlscan">RL setup scanner</option></optgroup><optgroup label="Planning &amp; practice"><option value="planner">Trade risk calculator</option><option value="execution">Paper execution</option><option value="futures">Futures planner</option><option value="journal">Paper journal</option></optgroup><optgroup label="Other"><option value="overview">Overview</option><option value="calendar">Calendar</option><option value="library">Setup library</option></optgroup>
+        </select></label>
+        <div id="deskCoachActive" hidden><p id="deskCoachHint" role="status" aria-live="polite"></p><p id="deskCoachData"></p><div class="desk-guide-actions"><button type="button" class="text-button" id="deskGuideVoice" aria-pressed="false">Spoken guidance: Off</button><button type="button" class="text-button" id="deskGuideReturn">Step-by-step ▾</button><button type="button" class="text-button" id="deskGuideStop">Stop guidance</button></div></div>
+        <details class="desk-coach-extra"><summary>Step-by-step &amp; controls</summary><button type="button" class="secondary-btn" id="deskGuideOpen">Open lesson guide</button><button type="button" class="text-button" id="deskCollapseAll">Collapse secondary sections</button></details>
+      </section>
+        <details class="panel market-library-panel" id="rlLearningGuide">
+          <summary><span><b>Step-by-step learning</b><small>Choose a lesson or use Follow Along as you work</small></span><span class="guide-summary-action">Open lessons</span></summary>
+          <p class="subhead">Education only. The guide uses fictional prices and conditional scenarios; no recommendations, predictions or broker orders.</p>
+          <div class="guide-instrument-controls">
+          <label class="field-label"><span>STUDY INSTRUMENT</span><select id="rlGuideSymbol"><option value="">Choose instrument</option></select></label>
+          <label class="field-label"><span>TIMEFRAME</span><select id="rlGuideInterval"><option value="1m">1m</option><option value="5m">5m</option><option value="15m">15m</option><option value="30m">30m</option><option value="1h">1h</option><option value="2h">2h</option><option value="4h">4h</option><option value="1d" selected>Daily</option><option value="1w">Weekly</option><option value="1mo">Monthly</option></select></label></div>
+          <label class="field-label"><span>FICTIONAL EXAMPLE DIRECTION</span><select id="rlGuideSide"><option value="Long">Long example</option><option value="Short">Short example</option></select></label>
+          <div id="rlGuideSteps" class="rl-guide-steps" aria-label="Lesson checkpoints"><button type="button">1 · Symbol</button><button type="button">2 · Trend</button><button type="button">3 · Entry</button><button type="button">4 · Risk</button><button type="button">5 · Replay</button><button type="button">6 · Practice</button><button type="button">7 · Journal</button></div>
+          <p class="data-footnote" id="rlGuideProgress"></p><h3 id="rlGuideTitle"></h3><p id="rlGuideDescription"></p>
+          <p id="rlGuideExample" class="data-footnote"></p>
+          <div class="rl-level-grid" id="rlGuideLevels"></div>
+          <div class="watch-actions"><button class="secondary-btn" id="rlGuidePrev" type="button">Previous</button><button class="primary-btn" id="rlGuideNext" type="button">Next step</button><button class="secondary-btn" id="rlGuideAction" type="button">Open chart</button><button class="text-button" id="rlGuideAskAtlas" type="button">Ask Atlas to explain</button></div>
+          <p class="data-footnote">Fictional lesson values are separate from your selected market data.</p>
+        </details>
       <section class="desk-tools" aria-label="Desk tools">
         <div id="deskSharedTools"></div>
         <div class="desk-tool-row">
           <button class="secondary-btn" id="deskInstrumentQuick" type="button">Choose instrument ▾</button>
-          <div class="desk-tool-buttons"><button class="atlas-fab" id="atlasToggle" aria-label="Open Atlas assistant" aria-controls="atlasPanel" aria-expanded="false" hidden>✳ <span>Atlas</span></button><button class="scanner-dock-toggle" id="scannerDockToggle" type="button" aria-expanded="false" aria-controls="scannerDock">▤ Scanners</button>
+          <div class="desk-tool-buttons"><button class="scanner-dock-toggle" id="scannerDockToggle" type="button" aria-expanded="false" aria-controls="scannerDock">▤ Scanners</button>
           <div id="deskAcademySlot"><a id="deskAcademyFallback" class="secondary-btn" href="https://rolrichman.github.io/rolyfe-emg/stock-academy.html" target="_blank" rel="noopener">Stock Academy ↗</a></div></div>
         </div>
         <aside class="scanner-dock" id="scannerDock" aria-label="Quick scanner launcher">
@@ -100,19 +123,13 @@
     <button type="button" class="instrument-float-search" id="instrumentFloatBrowse" aria-label="Browse symbols">▴</button>
   </div>
 <div id="deskJamalSlot"></div>
-        <div class="desk-guide-actions"><button type="button" class="secondary-btn" id="deskGuideToggle" aria-pressed="false">Atlas Follow Along: Off</button></div>
-      </section>
-
-      <section class="desk-coach" id="deskCoach" hidden aria-label="Atlas follow along">
-        <div class="desk-coach-head"><b>✳ Atlas · Follow Along</b><span><button type="button" class="text-button" id="deskGuideReturn" hidden>Return to guide ↗</button><button type="button" class="text-button" id="deskGuideStop" hidden>Exit guide ×</button></span></div>
-        <small id="deskCoachLocation"></small><p id="deskCoachHint" role="status" aria-live="polite"></p>
       </section>
       <section class="page active" id="view-overview">
         <div class="welcome-row">
           <div><div class="eyebrow">YOUR MARKET. YOUR METHOD.</div><h1>Trading command center<span>.</span></h1><p class="subhead">Research with intention. Plan with discipline. Execute in simulation.</p></div>
           <div class="date-card"><small>LOCAL DESK TIME</small><strong id="clock">--:--:--</strong><span id="today">Loading date…</span></div>
         </div>
-        <div class="notice"><span class="notice-icon">i</span><div><strong>Verified data connection</strong><p>Quotes are requested through RO’Lyfe's secured Supabase market-data function. Provider timestamps and access limits still apply. No synthetic prices or candles are used.</p></div><span class="tag" id="dataStatus">CHECKING CONNECTION</span><span class="tag" id="cloudStatus">PRIVATE CLOUD SYNC</span></div>
+        <div class="notice"><span class="notice-icon">i</span><div><strong>Verified data connection</strong><p>Quotes are requested through RO’Lyfe’s secured market-data connection. Provider timestamps and access limits still apply. No synthetic prices or candles are used.</p></div><span class="tag" id="dataStatus">CHECKING CONNECTION</span><span class="tag" id="cloudStatus">PRIVATE CLOUD SYNC</span></div>
         <div class="metric-grid">
           <article class="metric-card"><div class="metric-top"><span>WATCHLIST SYMBOLS</span><span class="metric-icon">⌁</span></div><strong id="metricSymbols">0</strong><small>Your tracked markets</small></article>
           <article class="metric-card"><div class="metric-top"><span>PAPER TRADES</span><span class="metric-icon">▤</span></div><strong id="metricTrades">0</strong><small>Logged simulations</small></article>
@@ -162,7 +179,7 @@
         </details>
         <details class="panel market-library-panel" id="schwabImportPanel">
           <summary><span><b>Import watchlists</b><small>RO’Lyfe master export JSON · session only</small></span><span class="guide-summary-action">Open import</span></summary>
-          <p class="subhead">Compare your Schwab export with the library. Import stays in this session and does not change favorites. Running a scan sends selected symbols to the data provider.</p>
+          <p class="subhead">Compare your watchlist export with the library. Import stays in this session and does not change favorites. Running a scan sends selected symbols to the data provider.</p>
           <label class="field-label"><span>MASTER WATCHLIST JSON</span><input id="schwabFile" type="file" accept=".json,application/json"></label>
           <p class="data-footnote" role="status" id="schwabImportStatus">No watchlist imported.</p>
           <button class="text-button" type="button" id="schwabClear">Clear imported data</button>
@@ -190,7 +207,7 @@
         <div id="primaryChartHome" hidden></div>
               <article class="panel chart-panel" id="primaryChartPanel">
           <div class="panel-head chart-panel-heading">
-            <div><div class="eyebrow">PRICE ACTION</div><h2>Market chart</h2><div class="watch-actions"><button id="chartPresetStandard" class="secondary-btn" type="button" aria-pressed="false">Standard · TradingView</button><button id="chartPresetLocal" class="secondary-btn" type="button" aria-pressed="false">Native chart</button><button id="chartPresetRL" class="secondary-btn" type="button" aria-pressed="true">RO’Lyfe RL chart</button><button id="rlGuideFromChart" class="text-button" type="button">Atlas guide ↗</button><button id="execChartBackTicket" class="secondary-btn" type="button" hidden>Paper ticket ↓</button></div></div>
+            <div><div class="eyebrow">PRICE ACTION</div><h2 id="chartModeTitle">RO’Lyfe RL chart</h2><p id="chartModeCaption" class="chart-mode-caption">RL system · Trend, momentum, and historical practice</p><div class="watch-actions"><button id="chartPresetStandard" class="secondary-btn" type="button" aria-pressed="false">Standard chart</button><button id="chartPresetLocal" class="secondary-btn" type="button" aria-pressed="false">Native chart</button><button id="chartPresetRL" class="secondary-btn" type="button" aria-pressed="true">RO’Lyfe RL chart</button><button id="rlGuideFromChart" class="text-button" type="button">Atlas guide ↗</button><button id="execChartBackTicket" class="secondary-btn" type="button" hidden>Paper ticket ↓</button></div></div>
             <div class="chart-selects">
               <label class="chart-control"><span>CHART SYMBOL</span><select id="chartSymbol" aria-label="Chart symbol"><option value="">Select a watchlist symbol</option></select></label>
               <label class="chart-control"><span>CHART STYLE</span><select id="chartStyle" aria-label="Chart style"><option value="candles">Candles</option><option value="heikin">Heikin-Ashi</option><option value="line">Line</option></select></label>
@@ -218,8 +235,13 @@
           <div class="chart-status" id="chartStatus">Select a symbol to load verified historical candles.</div>
           <div class="chart-interaction-hint">Drag to pan · Pinch/scroll to zoom · Tap for OHLC</div>
           <div class="chart-theme-row"><label for="chartTheme">Chart theme</label><select id="chartTheme"><option value="emerald">RO’Lyfe Emerald</option><option value="ocean">Ocean Pulse</option><option value="quantum">Purple Quantum</option><option value="gold">Golden Bull</option><option value="crimson">Crimson Velocity</option></select><span id="crosshairReadout" aria-live="polite">Tap a candle to inspect OHLC</span></div>
-          <div class="chart-view-actions" aria-label="Chart view controls"><button class="secondary-btn" id="chartFocus" type="button" aria-pressed="false">Focus chart</button><button class="text-button" id="zoomIn" type="button">Zoom +</button><button class="text-button" id="zoomOut" type="button">Zoom −</button><button class="text-button" id="zoomReset" type="button">Reset zoom</button><button class="text-button" id="chartAtlasQuick" type="button">Ask Atlas</button><button class="secondary-btn" id="chartRLQuick" type="button">RL setup ↓</button><button class="secondary-btn" id="chartFutureQuick" type="button">Future Bars +</button><button class="secondary-btn" id="chartFuturesQuick" type="button">Futures execution</button></div><section id="tradingViewChartPanel" hidden><p id="tradingViewChartStatus" role="status" class="data-footnote"></p><div id="tradingViewChartHost"></div><a id="tradingViewChartLink" class="text-button" href="https://www.tradingview.com/chart/" target="_blank" rel="noopener noreferrer">Open TradingView separately ↗</a><p class="data-footnote">TradingView uses its own data source and controls; native RL indicators, replay and paper plans are separate.</p></section>
-          <div class="chart-canvas-wrap"><canvas id="priceChart" aria-label="Historical candlestick chart"></canvas></div>
+          <div class="chart-view-actions" aria-label="Chart view controls"><button class="secondary-btn" id="chartFocus" type="button" aria-pressed="false">Focus chart</button><button class="text-button" id="zoomIn" type="button">Zoom +</button><button class="text-button" id="zoomOut" type="button">Zoom −</button><button class="text-button" id="zoomReset" type="button">Reset zoom</button><button class="text-button" id="chartAtlasQuick" type="button">Ask Atlas</button><button class="secondary-btn" id="chartRLQuick" type="button">RL setup ↓</button><button class="secondary-btn" id="chartFutureQuick" type="button">Future Bars +</button><button class="secondary-btn" id="chartFuturesBiasQuick" type="button">Futures bias &amp; contracts</button><button class="secondary-btn" id="chartFuturesQuick" type="button">Futures execution</button></div><section id="tradingViewChartPanel" hidden><p id="tradingViewChartStatus" role="status" class="data-footnote"></p><div id="tradingViewChartHost"></div><a id="tradingViewChartLink" class="text-button" href="https://www.tradingview.com/chart/" target="_blank" rel="noopener noreferrer">Open TradingView separately ↗</a><p class="data-footnote">TradingView uses its own data source and controls; native RL indicators, replay and paper plans are separate.</p></section>
+          <section class="chart-futures-bias" id="chartFuturesBias" aria-label="Futures bias on chart" data-tone="muted" hidden>
+            <div class="futures-bias-heading"><div><small>MULTI-TIMEFRAME FUTURES BIAS</small><strong id="chartFuturesBiasDirection" role="status">BIAS UNAVAILABLE</strong></div><button class="secondary-btn" type="button" id="chartFuturesBiasRefresh">Refresh</button></div>
+            <div id="chartFuturesBiasScore" class="futures-bias-score">Rule score —</div>
+            <div id="chartFuturesBiasFrames" class="futures-bias-frames"></div>
+            <p id="chartFuturesBiasContext" class="futures-bias-note">Choose a verified contract.</p>
+          </section><div class="chart-canvas-wrap"><canvas id="priceChart" aria-label="Historical candlestick chart"></canvas></div>
           <section class="rl-pullback-panel" id="rlPullbackPanel">
             <div class="rl-pullback-head">
               <div><div class="eyebrow">RO’LYFE SYSTEM · RL PULLBACK</div><h3>RL Pullback setup</h3><p>Review trend, pullback and momentum using EMA 20/50/200, VWAP, RSI, MACD, Stochastic and HMA 32.</p></div>
@@ -272,8 +294,8 @@
                 <div><div class="eyebrow">RO’LYFE · CHART PLANNING</div><h2 id="futurePlanTitle">Future Bars &amp; Trade Bracket</h2><p>Build a visual Buy / Sell plan from the historical candle selected by replay.</p></div>
                 <button class="future-plan-close" id="futurePlanClose" type="button" aria-label="Close future bars popup">×</button>
               </div>
-              <div class="future-plan-context" id="futurePlanContext">Select a symbol and historical candle to build a plan.</div><p class="desk-inline-hint" id="futureGuideHint" role="status">Choose a direction, entry, stop and first target. Future bars visualize your example, not future market prices.</p>
-              <div class="future-plan-fields">
+              <p class="desk-inline-hint" id="futureGuideHint" role="status">Choose a direction, entry, stop and first target. Future bars visualize your example, not future market prices.</p><div class="future-plan-body" id="futurePlanBody"><div class="future-plan-context" id="futurePlanContext">Select a symbol and historical candle to build a plan.</div>
+              <details class="future-builder-step" open><summary>1 · Setup &amp; direction</summary><div class="future-plan-fields">
                 <label>DIRECTION
                   <select id="futurePlanSide"><option value="Long">BUY / LONG</option><option value="Short">SELL / SHORT</option></select>
                 </label>
@@ -283,6 +305,7 @@
                 <label>SETUP SCENARIO
                   <select id="futurePlanScenario"><option value="RL Pullback / Reclaim">RL Pullback / Reclaim</option><option value="Breakout / Retest">Breakout / Retest</option><option value="Rejection / Fade">Rejection / Fade</option><option value="Trend Continuation">Trend Continuation</option><option value="Range Reversal">Range Reversal</option><option value="Other / Observation">Other / Observation</option></select>
                 </label>
+              </div></details><details class="future-builder-step" open><summary>2 · Entry, stop &amp; target</summary><div class="future-plan-fields">
                 <label>ENTRY · OPTIONAL
                   <input id="futurePlanEntry" type="number" min="0.000001" step="any" inputmode="decimal" placeholder="Default: candle close">
                 </label>
@@ -292,6 +315,7 @@
                 <label>TARGET 1 · OPTIONAL
                   <input id="futurePlanTarget1" type="number" min="0.000001" step="any" inputmode="decimal" placeholder="First scale / target">
                 </label>
+                </div><p class="future-draft-result" id="futureDraftResult" role="status">Enter a stop and first target for risk/reward. No plan has been calculated yet.</p></details><details class="future-builder-step" id="futureAdvanced"><summary>3 · More targets &amp; appearance</summary><div class="future-plan-fields">
                 <label>TARGET 2 · OPTIONAL
                   <input id="futurePlanTarget2" type="number" min="0.000001" step="any" inputmode="decimal" placeholder="Second target">
                 </label>
@@ -304,7 +328,7 @@
                 <label>BAR APPEARANCE
                   <select id="futurePlanStyle"><option value="hollow" selected>Hollow / outline</option><option value="solid">Solid / filled</option></select>
                 </label>
-              </div>
+              </div></details>
               <section class="future-option-fields" id="futureOptionFields" hidden>
                 <div class="eyebrow">OPTIONS CONTRACT STUDY · LONG CONTRACT ONLY</div>
                 <p>Use the underlying chart levels above to study the call / put trigger. The option premium fields below are separate manual notes; this desk does not create historical option candles or convert the underlying move into an option price.</p>
@@ -316,17 +340,17 @@
                   <label>PREMIUM STOP · OPTIONAL<input id="futureOptionPremiumStop" type="number" min="0" step="any" inputmode="decimal" placeholder="Contract premium risk level"></label>
                 </div>
               </section>
-              <label class="future-plan-notes-label">WHAT DID YOU SEE ON THIS CANDLE? · LEARNING NOTES
+              <details class="future-builder-step"><summary>4 · Learning notes &amp; instructions</summary><label class="future-plan-notes-label">WHAT DID YOU SEE ON THIS CANDLE? · LEARNING NOTES
                 <textarea id="futurePlanNotes" maxlength="700" rows="3" placeholder="Example: Price reclaimed EMA 20, held VWAP and printed a higher low. I would wait for the candle to close before entry."></textarea>
               </label>
               <p class="future-plan-help">For Long plans, the stop belongs below entry and targets rise from T1 to T3. For Short plans, the stop belongs above entry and targets step downward. Entry defaults to the selected candle close when left blank. Define 1R as the distance from entry to stop; each target's R multiple is calculated from that risk distance.</p>
               <div class="future-plan-disclaimer"><b>PLAN VISUAL — NOT MARKET DATA.</b> Hollow or solid future bars are schematic study candles derived from your entry and first target, not provider candles, price forecasts or backtest results. Advancing replay beyond the setup replaces them with actual historical bars. The bracket remains so you can review what price later did. In options mode, the chart displays the underlying trigger levels only; premium values remain separate notes, not option-chain history.</div>
-              <div class="future-plan-status" id="futurePlanStatus" role="status" aria-live="polite"></div>
+              </details><div class="future-plan-status" id="futurePlanStatus" role="status" aria-live="polite"></div></div>
               <div class="future-plan-actions">
                 <button class="text-button" id="futurePlanRemove" type="button" hidden>Remove saved plan</button>
                 <span></span>
                 <button class="secondary-btn" id="futurePlanCancel" type="button">Cancel</button>
-                <button class="secondary-btn" id="futurePlanAskAtlas" type="button">Save &amp; Ask Atlas</button>
+                <button class="secondary-btn" id="futurePlanAskAtlas" type="button">Save &amp; review</button>
                 <button class="primary-btn" type="submit">Show on chart</button>
               </div>
             </form>
@@ -404,7 +428,7 @@
           <div class="panel-head"><div><div class="eyebrow">TECHNICAL DISCOVERY</div><h2>Watchlist scanner</h2></div><div class="scanner-actions"><select id="scanAsset"><option value="watchlist">My Watchlist</option><option value="all">All RTIC symbols · 126</option><option value="stocks">Stocks + ETFs · 76</option><option value="etfs">ETFs only · 7</option><option value="crypto">Crypto · 50</option></select><button class="primary-btn" id="runScanner">Run scan</button></div></div>
           <div class="watch-actions"><button class="secondary-btn" type="button" id="runHistoricalScanner">History scan · 5 at a time</button><button class="text-button" type="button" id="nextHistoricalScan" hidden>Next 5 →</button></div><p class="subhead scanner-copy">Scan RSI, relative volume, MACD, ADX, VWAP and moving averages. — means unavailable; above/below is not a crossing.</p>
           <div class="table-wrap"><table><thead><tr><th>SYMBOL</th><th>PRICE</th><th>RSI 14</th><th>REL VOL</th><th>MACD HIST</th><th>ADX 14</th><th>VWAP</th><th>SMA 20</th><th>SMA 50</th><th>SMA 200</th><th>CHART</th></tr></thead><tbody id="scannerBody"><tr><td colspan="11" class="empty-cell">Choose a scan universe and run a scan.</td></tr></tbody></table></div>
-          <p class="data-footnote" id="scannerStatus" role="status">Scanner access depends on the Tickerbot provider entitlement configured server-side.</p>
+          <p class="data-footnote" id="scannerStatus" role="status">Scanner access depends on the market-data access configured server-side.</p>
         </article>
         <details class="panel market-library-panel" id="rlUniversePanel">
           <summary><span><b>RL Setup Universe</b><small>RL rule-based research</small></span><span class="guide-summary-action">Open RL universe</span></summary>
@@ -490,7 +514,7 @@
       <section class="page" id="view-planner">
         <div class="page-heading"><div class="eyebrow">RISK BEFORE REWARD</div><h1>Trade planner<span>.</span></h1><p class="subhead">Map the setup, define invalidation, and calculate position size before taking a simulated trade.</p></div>
         <div class="planner-grid">
-          <article class="panel form-panel"><h2>Build your setup</h2><form id="planForm" class="field-grid">
+          <article class="panel form-panel" id="deskRiskCalculator"><h2>Build your setup</h2><form id="planForm" class="field-grid">
             <label>Symbol<input id="planSymbol" list="marketSymbolSuggestions" placeholder="e.g. AAPL" maxlength="20" required></label>
             <label>Direction<select id="planSide"><option>Long</option><option>Short</option></select></label>
             <label>Account size ($)<input id="accountSize" type="number" min="0" step="0.01" value="10000" required></label>
@@ -500,7 +524,7 @@
             <label>Target price ($)<input id="targetPrice" type="number" min="0.000001" step="any" placeholder="Optional"></label>
             <button class="primary-btn full-width" type="submit">Calculate trade plan</button>
           </form><div id="planError" class="form-error" role="alert"></div></article>
-          <article class="panel result-panel"><div class="eyebrow">YOUR RISK BLUEPRINT</div><h2>Plan output</h2><div id="planResults" class="plan-placeholder">Enter your setup details to calculate risk, position size, and potential reward.</div><button id="savePlan" class="secondary-btn full-width" disabled>Save to paper journal</button></article>
+          <article class="panel result-panel" id="deskRiskResults"><div class="eyebrow">YOUR RISK BLUEPRINT</div><h2>Plan output</h2><div id="planResults" class="plan-placeholder">Enter your setup details to calculate risk, position size, and potential reward.</div><button id="savePlan" class="secondary-btn full-width" disabled>Save to paper journal</button></article>
         </div>
       </section>
 
@@ -509,23 +533,9 @@
         <div class="execution-warning"><b>SIMULATION ONLY</b><span>No brokerage orders are sent. Quotes are provider snapshots and may be delayed or unavailable.</span></div>
         <article class="panel" id="execChartControls">
           <div class="panel-head"><div><h2>Execution chart</h2><p class="subhead">Use the same underlying and RL setup beside your paper ticket.</p></div></div>
-          <div class="watch-actions"><button class="secondary-btn" id="execRLChartToggle" type="button" aria-controls="executionChartSlot" aria-pressed="true">RO’Lyfe RL chart</button><button class="secondary-btn" id="execStandardChart" type="button" aria-controls="executionChartSlot" aria-pressed="false">Standard · TradingView</button><button class="secondary-btn" id="execFuturesQuick" type="button">Futures execution</button><button class="text-button" id="execCloseChart" type="button" hidden>Close chart</button><button class="text-button" id="execOpenRLUniverse" type="button">RL Setup Universe ↗</button></div>
+          <div class="watch-actions"><button class="secondary-btn" id="execRLChartToggle" type="button" aria-controls="executionChartSlot" aria-pressed="true">RO’Lyfe RL chart</button><button class="secondary-btn" id="execStandardChart" type="button" aria-controls="executionChartSlot" aria-pressed="false">Standard chart</button><button class="secondary-btn" id="execFuturesQuick" type="button">Futures execution</button><button class="text-button" id="execCloseChart" type="button" hidden>Close chart</button><button class="text-button" id="execOpenRLUniverse" type="button">RL Setup Universe ↗</button></div>
           <p class="data-footnote">The chart analyzes the underlying, not the selected option contract premium. Futures contract sizing stays in the futures risk planner.</p>
         </article>
-        <details class="panel market-library-panel" id="rlLearningGuide">
-          <summary><span><b>Atlas · RL step-by-step guide</b><small>Example, explanation, positioning and simulated execution</small></span><span class="guide-summary-action">Start learning</span></summary>
-          <p class="subhead">Education only. The guide uses fictional prices and conditional scenarios; no recommendations, predictions or broker orders.</p>
-          <div class="guide-instrument-controls">
-          <label class="field-label"><span>STUDY INSTRUMENT</span><select id="rlGuideSymbol"><option value="">Choose instrument</option></select></label>
-          <label class="field-label"><span>TIMEFRAME</span><select id="rlGuideInterval"><option value="1m">1m</option><option value="5m">5m</option><option value="15m">15m</option><option value="30m">30m</option><option value="1h">1h</option><option value="2h">2h</option><option value="4h">4h</option><option value="1d" selected>Daily</option><option value="1w">Weekly</option><option value="1mo">Monthly</option></select></label></div>
-          <label class="field-label"><span>FICTIONAL EXAMPLE DIRECTION</span><select id="rlGuideSide"><option value="Long">Long example</option><option value="Short">Short example</option></select></label>
-          <div id="rlGuideSteps" class="rl-guide-steps" aria-label="Lesson checkpoints"><button type="button">1 · Symbol</button><button type="button">2 · Trend</button><button type="button">3 · Entry</button><button type="button">4 · Risk</button><button type="button">5 · Replay</button><button type="button">6 · Practice</button><button type="button">7 · Journal</button></div>
-          <p class="data-footnote" id="rlGuideProgress"></p><h3 id="rlGuideTitle"></h3><p id="rlGuideDescription"></p>
-          <p id="rlGuideExample" class="data-footnote"></p>
-          <div class="rl-level-grid" id="rlGuideLevels"></div>
-          <div class="watch-actions"><button class="secondary-btn" id="rlGuidePrev" type="button">Previous</button><button class="primary-btn" id="rlGuideNext" type="button">Next step</button><button class="secondary-btn" id="rlGuideAction" type="button">Open chart</button><button class="text-button" id="rlGuideAskAtlas" type="button">Ask Atlas to explain</button></div>
-          <p class="data-footnote">The guide remains readable if cloud AI is unavailable. Ask Atlas explicitly for deeper explanation; its responses may be incomplete.</p>
-        </details>
         <div id="executionChartSlot" hidden></div>
         <article class="panel" id="futuresRiskPanel" hidden>
           <div class="eyebrow">FUTURES EXECUTION MATH · CME CONTRACT SPECIFICATIONS</div>
@@ -638,11 +648,11 @@
       <div class="instrument-picker-results" id="instrumentPickerResults"></div>
     </section>
   </div>
-  <aside class="atlas-panel" id="atlasPanel" aria-label="Atlas assistant" aria-modal="false" hidden><div class="atlas-head"><div><b>✳ Atlas Universal</b><small>RO’Lyfe Trading Co-Pilot</small></div><button id="atlasClose" aria-label="Close Atlas">×</button></div><div class="atlas-tools"><button type="button" id="atlasExecute" class="atlas-tool-primary">▶ Guided Review</button><button type="button" id="atlasFollow" class="atlas-tool-toggle" aria-pressed="false">Follow Along: Off</button><button type="button" id="atlasVoice" class="atlas-tool-toggle" aria-pressed="false">🎙 Talk to Atlas</button><button type="button" id="atlasSpeak" class="atlas-tool-toggle" aria-pressed="true">🔊 Voice: On</button></div><div class="atlas-location"><small id="atlasLocation"></small><p id="atlasControlHint"></p></div><div class="atlas-voice-controls"><label>ASSISTANT MODE<select id="atlasMode"><option value="coach">Trading Coach</option><option value="analyst">Market Analyst</option><option value="professor">Professor · Explain step by step</option></select></label><label>DEVICE VOICE<select id="atlasVoiceSelect" data-no-translate="true"><option value="auto">Automatic · match page language</option></select></label><label class="atlas-volume-label"><span>VOICE VOLUME <output id="atlasVoiceVolumeValue">65%</output></span><input id="atlasVoiceVolume" type="range" min="0" max="100" step="5" value="65"></label><div class="atlas-playback-actions"><button type="button" id="atlasReplay">↻ Replay last reply</button><button type="button" id="atlasStop">■ Stop voice</button></div></div><div class="atlas-body" id="atlasConversation" aria-live="polite"><div class="atlas-message" data-no-translate="true">Atlas AI is ready. Ask about the selected instrument, chart, verified quotes, indicators or your risk plan.</div><div class="atlas-message muted" data-no-translate="true">Research and paper-planning only. Atlas does not place brokerage orders.</div></div><form class="atlas-form" id="atlasForm"><input id="atlasInput" maxlength="2400" placeholder="Ask Atlas about your setup…" aria-label="Ask Atlas" required><button type="submit" id="atlasSend">Send</button></form><div class="atlas-foot"><span id="atlasStatus">ATLAS LOCAL GUIDE · CLOUD AI PAUSED</span><small id="atlasVoiceStatus">Voice features depend on browser and device support.</small></div></aside>
+  <aside class="atlas-panel" id="atlasPanel" aria-label="Atlas assistant" aria-modal="false" hidden><div class="atlas-head"><div><b>✳ Atlas Universal</b><small>RO’Lyfe Trading Co-Pilot</small></div><button id="atlasClose" aria-label="Close Atlas">×</button></div><div class="atlas-tools"><button type="button" id="atlasExecute" class="atlas-tool-primary">▶ Guided Review</button><button type="button" id="atlasFollow" class="atlas-tool-toggle" aria-pressed="false">Follow Along: Off</button><button type="button" id="atlasVoice" class="atlas-tool-toggle" aria-pressed="false">🎙 Talk to Atlas</button><button type="button" id="atlasSpeak" class="atlas-tool-toggle" aria-pressed="true">🔊 Voice: On</button></div><div class="atlas-location"><small id="atlasLocation"></small><p id="atlasControlHint"></p></div><details class="atlas-settings"><summary>Voice &amp; assistant settings</summary><div class="atlas-voice-controls"><label>ASSISTANT MODE<select id="atlasMode"><option value="coach">Trading Coach</option><option value="analyst">Market Analyst</option><option value="professor">Professor · Explain step by step</option></select></label><label>DEVICE VOICE<select id="atlasVoiceSelect" data-no-translate="true"><option value="auto">Automatic · match page language</option></select></label><label class="atlas-volume-label"><span>VOICE VOLUME <output id="atlasVoiceVolumeValue">65%</output></span><input id="atlasVoiceVolume" type="range" min="0" max="100" step="5" value="65"></label><div class="atlas-playback-actions"><button type="button" id="atlasReplay">↻ Replay last reply</button><button type="button" id="atlasStop">■ Stop voice</button></div></div></details><div class="atlas-body" id="atlasConversation" aria-live="polite"><div class="atlas-message" data-no-translate="true">Ask about this section, its figures, or the next step.</div><div class="atlas-message muted" data-no-translate="true">Private on-device guidance · Paper research only.</div></div><form class="atlas-form" id="atlasForm"><input id="atlasInput" maxlength="2400" placeholder="Ask Atlas about your setup…" aria-label="Ask Atlas" required><button type="submit" id="atlasSend">Send</button></form><div class="atlas-foot"><span id="atlasStatus">ATLAS LOCAL GUIDE · CLOUD AI PAUSED</span><small id="atlasVoiceStatus">Voice features depend on browser and device support.</small></div></aside>
   <script src="shared/futures-bias.js?v=20261124-1"></script>
   <script src="shared/futures-bias-widget.js?v=20261124-2"></script>
   <script src="shared/atlas-local.js?v=20261124-1"></script>
-  <script type="module" src="app.js?v=20261219-3"></script>
+  <script type="module" src="app.js?v=20261219-6"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
@@ -658,6 +668,6 @@
   <script src="tradingview-news.js" defer></script>
 
 <!-- Academy opens its original full page; no remote floating launcher on the desk. -->
-<script src="desk-layout.js?v=20261219-3" defer></script>
+<script src="desk-layout.js?v=20261219-6" defer></script>
 <script>(()=>{"use strict";if(document.getElementById("rolJamalDock"))return;const U="https://agent.jotform.com/019bdd1fe57172838101dccf3612b1e9e787",embed=U+"?embedMode=iframe&autofocus=0&background=1&shadow=1";const dock=document.createElement("details");dock.id="rolJamalDock";dock.innerHTML='<summary>✦ Ask Jamal</summary><p>Separate assistant. Do not share passwords or sensitive financial information.</p><div class="rj-actions"><button type="button" data-rj="start">Open Jamal here</button><button type="button" data-rj="close" hidden>Close conversation</button><a href="'+U+'" target="_blank" rel="noopener noreferrer">Open separately ↗</a></div><p data-rj="status" role="status"></p><iframe title="Jamal — RO’Lyfe assistant" hidden allow="fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>';const style=document.createElement("style");style.textContent="#rolJamalDock{box-sizing:border-box;min-width:0;max-width:100%;margin:12px 0;padding:12px;border:1px solid currentColor;border-radius:12px}#rolJamalDock summary{cursor:pointer;font-weight:700}#rolJamalDock .rj-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#rolJamalDock button{min-height:44px}#rolJamalDock iframe{display:block;width:100%;height:clamp(420px,75dvh,850px);border:0;border-radius:10px;background:#fff}#rolJamalDock [hidden]{display:none!important}";document.head.append(style);const host=document.getElementById("deskJamalSlot");if(host)host.append(dock);const frame=dock.querySelector("iframe"),status=dock.querySelector("[data-rj=status]"),close=dock.querySelector("[data-rj=close]");function stop(){frame.removeAttribute("src");frame.hidden=true;close.hidden=true;status.textContent="Conversation closed."}function open(){dock.open=true;if(!navigator.onLine){status.textContent="Jamal needs an internet connection. You can still use your local tools.";return}if(!frame.hasAttribute("src"))frame.src=embed;frame.hidden=false;close.hidden=false;status.textContent="Use the separate link if this conversation does not load."}dock.querySelector("[data-rj=start]").onclick=open;close.onclick=()=>{stop();dock.open=false};dock.addEventListener("toggle",()=>{if(!dock.open&&frame.hasAttribute("src"))stop()});document.addEventListener("click",e=>{const a=e.target.closest?.("a[href]");if(!a||dock.contains(a)||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;try{const u=new URL(a.href);if((u.hostname==="agent.jotform.com"||u.hostname==="www.jotform.com")&&u.pathname.endsWith("/019bdd1fe57172838101dccf3612b1e9e787")){e.preventDefault();open();dock.scrollIntoView({block:"start",behavior:"smooth"})}}catch{}});window.addEventListener("pagehide",stop);window.ROLYFE_JAMAL={open:()=>{open();dock.scrollIntoView({block:"start",behavior:"smooth"})},close:()=>{stop();dock.open=false}}})();</script></body>
 </html>

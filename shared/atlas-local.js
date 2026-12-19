@@ -31,16 +31,16 @@
     const technicalLines = lines.filter(x => /technical health|score\s*\d|input coverage|ema|hma|rsi|macd|vwap|stochastic/i.test(x));
     const journalLines = lines.filter(x => /paper journal|paper trades|entry |stop |status |realized|closed|p\/l/i.test(x));
     const fundamentalLines = lines.filter(x => /company |sector |fundamental/i.test(x));
-    const bodyText = read((document.querySelector("main") || document.body)?.innerText || "");
-    const pageHeadings = [...document.querySelectorAll("h1,h2,h3")].map(x => read(x.innerText)).filter(Boolean).slice(0, 10);
-    const pageButtons = [...document.querySelectorAll("main button, main [role=button]")].map(x => read(x.innerText || x.getAttribute("aria-label") || x.title)).filter(Boolean).slice(0, 12);
+    
+    const pageHeadings = [];
+    const pageButtons = [];
     const matchedQuote = localQuoteLines.find(x => x.toLowerCase().includes(symbol.toLowerCase()));
     const mode = classify(q);
     const parts = ["ATLAS · LOCAL DESK GUIDE", "No cloud AI or API key was used. This guide works from the visible page and supplied desk data; it does not invent live market information."];
     if (mode === "risk") {
       parts.push("RISK WORKFLOW", "1. Define the entry and the price that invalidates the idea. 2. Calculate per-share risk as |entry − stop|. 3. Calculate share quantity as the allowed dollar risk ÷ per-share risk, rounded down. 4. Include fees, slippage and any gap risk before evaluating the plan.", "For options, the standard equity-contract multiplier is often 100, but the contract's actual terms must be checked. Option premium risk is not the same as the underlying stock's stop distance.");
       const riskLine = journalLines.find(x => /entry |stop |size /i.test(x));
-      if (riskLine) parts.push("PAPER JOURNAL CONTEXT", riskLine);
+      if (riskLine) parts.push("CURRENT STUDY CONTEXT", riskLine);
       else parts.push("No complete entry/stop/quantity combination was supplied in the current context, so I have not calculated a dollar-risk figure.");
     } else if (mode === "options") {
       parts.push("OPTIONS WORKFLOW", "Confirm the underlying quote and its timestamp, contract type, strike, expiration, bid, ask, last and volume/open interest before evaluating a contract. Midpoint is an estimate, not a guaranteed fill. Review the spread, multiplier, breakeven, maximum gain/loss and assignment risk.", "I will not invent a live options chain or Greeks. Use the quote and contract details actually shown by the desk.");
