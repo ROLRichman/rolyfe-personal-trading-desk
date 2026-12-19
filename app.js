@@ -1145,7 +1145,7 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
 
   function drawChart(bars) {
     const canvas = $("priceChart"); if (!canvas) return;
-    const rect = canvas.getBoundingClientRect(), width = Math.max(320, rect.width), height = Math.max(220, rect.height), dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect(), width = Math.max(220, rect.width), height = Math.max(220, rect.height), dpr = window.devicePixelRatio || 1;
     canvas.width = Math.floor(width * dpr); canvas.height = Math.floor(height * dpr);
     const ctx = canvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, width, height);
     ctx.fillStyle = activeChartTheme().bg; ctx.fillRect(0, 0, width, height);
@@ -1282,7 +1282,7 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
     }
     ctx.fillStyle = "#789084"; ctx.font = "9px DM Mono"; ctx.fillText(dateValue(visible[0].t).toLocaleDateString(), left, height - 8);
     ctx.textAlign = "right"; ctx.fillText(dateValue(visible[visible.length - 1].t).toLocaleDateString(), width - right, height - 8); ctx.textAlign = "left";
-    if(chartCursor&&chartCursor.index>=windowRange.start&&chartCursor.index<windowRange.end){const i=chartCursor.index-windowRange.start,cx=left+step*(i+.5),cy=clamp(chartCursor.y,top,height-bottom);ctx.save();ctx.strokeStyle=activeChartTheme().accent;ctx.lineWidth=1;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(cx,top);ctx.lineTo(cx,height-bottom);ctx.moveTo(left,cy);ctx.lineTo(width-right,cy);ctx.stroke();ctx.setLineDash([]);const bar=bars[chartCursor.index],v=max-(cy-top)/plotH*(max-min);ctx.fillStyle=activeChartTheme().accent;ctx.font="bold 10px DM Mono";ctx.fillText(price(v),width-right+5,Math.max(top+10,Math.min(height-bottom-4,cy-4)));ctx.restore();const read=$("crosshairReadout");if(read&&bar)read.textContent=dateValue(bar.t).toLocaleString()+" · O "+price(bar.o)+" H "+price(bar.h)+" L "+price(bar.l)+" C "+price(bar.c)+" · V "+(bar.v??"—");}
+    if(chartCursor&&chartCursor.index>=windowRange.start&&chartCursor.index<windowRange.end){const i=chartCursor.index-windowRange.start,cx=left+step*(i+.5),cy=clamp(chartCursor.y,top,height-bottom);ctx.save();ctx.strokeStyle=activeChartTheme().accent;ctx.lineWidth=1;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(cx,top);ctx.lineTo(cx,height-bottom);ctx.moveTo(left,cy);ctx.lineTo(width-right,cy);ctx.stroke();ctx.setLineDash([]);const bar=bars[chartCursor.index],v=max-(cy-top)/plotH*(max-min);const labelY=clamp(cy,top+8,height-bottom-8),crosshairLabel=Math.abs(v)>=1?"$"+v.toFixed(2):"$"+v.toPrecision(5);ctx.fillStyle=activeChartTheme().bg;ctx.fillRect(width-right+1,labelY-9,right-2,18);ctx.fillStyle=activeChartTheme().accent;ctx.font="bold 10px DM Mono";ctx.fillText(crosshairLabel,width-right+5,labelY+4,right-9);ctx.restore();const read=$("crosshairReadout");if(read&&bar)read.textContent=dateValue(bar.t).toLocaleString()+" · O "+price(bar.o)+" H "+price(bar.h)+" L "+price(bar.l)+" C "+price(bar.c)+" · V "+(bar.v??"—");}
     updateFutureBarsButton();
   }
   document.addEventListener("rolyfe:execution-markers", () => drawChart(currentBars));
@@ -1392,7 +1392,7 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
     const score=$("healthScore"),label=$("healthLabel"),coverage=$("healthCoverage"),gauge=$("healthGauge");
     if(!score||!label||!coverage||!gauge)return;
     if(result.score===null){score.textContent="—";label.textContent="Waiting for more candles";coverage.textContent="Load a symbol with sufficient provider data.";gauge.style.setProperty("--health-angle","0deg");$("healthSignals").innerHTML='<span>EMA alignment · RSI · MACD · VWAP · volume</span>';return;}
-    score.textContent=String(result.score);label.textContent=result.label;coverage.textContent="Input coverage "+result.confidence+"% · "+selectedChartSymbol+" · "+selectedInterval;
+    score.textContent=String(result.score);label.textContent=result.label+(result.confidence<100?" · PARTIAL DATA":"");coverage.textContent="Input coverage "+result.confidence+"% · "+selectedChartSymbol+" · "+selectedInterval;
     gauge.style.setProperty("--health-angle",(result.score*3.6)+"deg");
     $("healthSignals").innerHTML=result.signals.map(x=>'<div class="health-signal"><span>'+safe(x.name)+'</span><b>'+safe(x.detail)+' · '+x.points+'/'+x.weight+' pts</b></div>').join("");
   }
