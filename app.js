@@ -1435,8 +1435,9 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     const result=calculateMarketHealth(bars,selectedInterval);
     const score=$("healthScore"),label=$("healthLabel"),coverage=$("healthCoverage"),gauge=$("healthGauge");
     if(!score||!label||!coverage||!gauge)return;
-    if(result.score===null){score.textContent="—";label.textContent="Waiting for more candles";coverage.textContent="Load a symbol with sufficient provider data.";gauge.style.setProperty("--health-angle","0deg");$("healthSignals").innerHTML='<span>EMA alignment · RSI · MACD · VWAP · volume</span>';return;}
-    score.textContent=String(result.score);label.textContent=result.label+(result.confidence<100?" · PARTIAL DATA":"");coverage.textContent="Input coverage "+result.confidence+"% · "+selectedChartSymbol+" · "+selectedInterval;
+    if(result.score===null){score.textContent="—";gauge.style.setProperty("--health-color","#81988c");label.textContent="Waiting for more candles";coverage.textContent="Load a symbol with sufficient provider data.";gauge.style.setProperty("--health-angle","0deg");$("healthSignals").innerHTML='<span>EMA alignment · RSI · MACD · VWAP · volume</span>';return;}
+    score.textContent=String(result.score);label.textContent=result.label+(result.confidence<100?" · PARTIAL DATA":"");const asOf=dateValue(bars.at(-1).t);const mode=replayIndex>=0&&replayIndex<currentBars.length-1?"Historical replay":"Latest loaded candle";coverage.textContent="Input coverage "+result.confidence+"% · "+selectedChartSymbol+" · "+selectedInterval+" · "+mode+" · "+(Number.isFinite(asOf.getTime())?asOf.toLocaleDateString():"Date unavailable");
+    gauge.style.setProperty("--health-color",result.score>=65?"#72e6a5":result.score>=45?"#e9bd68":"#ef7777");
     gauge.style.setProperty("--health-angle",(result.score*3.6)+"deg");
     $("healthSignals").innerHTML=result.signals.map(x=>'<div class="health-signal"><span>'+safe(x.name)+'</span><b>'+safe(x.detail)+' · '+x.points+'/'+x.weight+' pts</b></div>').join("");
   }
