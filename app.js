@@ -7,6 +7,7 @@ import { mountSchwabImport, indicatorPosition } from "./schwab-watchlist.js";
 import { universePage, evaluateRLUniverseBars, normalizeRLBars } from "./rl-universe.js";
 import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
 import { publicDataText, publicDataError, positiveOrNull, draftBracketRead } from "./desk-guidance.js";
+import { futuresChartBiasView } from "./futures-chart-bias.js";
 import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
 
 (() => {
@@ -35,6 +36,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   let studyBars = [], studySymbolValue = "", studyIntervalValue = "1d", studyStyleValue = "candles";
   let activeInstrumentSymbol = "", plannerEntryAutoFilled = true;
   let chartViewMode="rl";
+  let futuresBiasChartState=null;
   let lastDeskHint="Choose an instrument or feature to begin.", lastDeskArea="", guideJourneyActive=false, atlasFollowAlong=false, atlasFollowVoice=false;
   let scannerReviewSummary="", lastGuideSnapshot="", guideChatContext=null;
   let rlPullbackEnabled = true, rlPullbackSetup = null, currentRLPullback = null;
@@ -197,7 +199,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
       futureBarPlans = Array.isArray(savedFuturePlans) ? savedFuturePlans : [];
       futureEditingPlanId = null;
       watchlistSignals.clear(); watchlistSignalsRetrievedAt = null;
-      currentBars = []; replayIndex = -1; chartPanOffset = 0; chartZoom = 1;
+      currentBars = []; replayIndex = -1; chartPanOffset = 0; chartZoom = 1; futuresBiasChartState=null;
       selectedChartSymbol = ""; studyBars = []; studySymbolValue = "";
       loadedUserId = null;
       loadingUserId = null;
@@ -209,7 +211,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     } else {
       watchlist = []; journal = []; calendarEvents = [];
       futureBarPlans = []; futureEditingPlanId = null;
-      currentBars = []; replayIndex = -1; chartPanOffset = 0; chartZoom = 1;
+      currentBars = []; replayIndex = -1; chartPanOffset = 0; chartZoom = 1; futuresBiasChartState=null;
       studyBars = []; selectedChartSymbol = ""; studySymbolValue = ""; currentFundamentals = null;
       loadedUserId = null; loadingUserId = null; cloudReady = false;
       setSessionVisibility(false);
@@ -323,7 +325,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     const docked=$("primaryChartPanel").parentNode===$("executionChartSlot");
     $("execRLChartToggle").setAttribute("aria-pressed",String(docked&&chartViewMode==="rl"));
     $("execStandardChart").setAttribute("aria-pressed",String(docked&&chartViewMode==="tradingview"));
-    syncTradingView();
+    syncTradingView();renderFuturesChartBias();
   }
   function setStandardPreset(){
     chartViewMode="native";rlPullbackEnabled=false;$("indicator-rl-pullback").checked=false;
@@ -528,6 +530,8 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   $("chartPresetStandard").addEventListener("click",setTradingViewPreset);
   $("chartPresetLocal").addEventListener("click",setStandardPreset);
   $("chartFuturesQuick").addEventListener("click",openFuturesExecution);
+  $("chartFuturesBiasQuick").addEventListener("click",()=>{go("markets",{scrollTop:false});requestAnimationFrame(()=>revealDeskTarget($("futuresBiasPanel")));});
+  $("chartFuturesBiasRefresh").addEventListener("click",()=>{if(!$( "chartFuturesBiasRefresh").disabled)loadChart();});
   $("execFuturesQuick").addEventListener("click",openFuturesExecution);
   $("chartFutureQuick").addEventListener("click",()=>{if(chartViewMode==="tradingview")enableRLPullbackIndicator();stopReplay();openFuturePlanDialog();});
   $("chartPresetRL").addEventListener("click",enableRLPullbackIndicator);
@@ -1248,14 +1252,49 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   function setChartTheme(name){chartThemeName=CHART_THEMES[name]?name:"emerald";try{localStorage.setItem("rolyfe-chart-theme",chartThemeName);}catch{};const select=$("chartTheme");if(select)select.value=chartThemeName;redrawChartAndPanels();}
   const themeSelect=$("chartTheme");if(themeSelect){try{const cachedTheme=localStorage.getItem("rolyfe-chart-theme");chartThemeName=CHART_THEMES[cachedTheme]?cachedTheme:"emerald";}catch{};themeSelect.value=chartThemeName;themeSelect.addEventListener("change",()=>setChartTheme(themeSelect.value));}
 
+  function currentFuturesBiasView(){
+    const item=getMarketItem(selectedChartSymbol);
+    if(item?.type!=="Futures"&&item?.assetClass!=="futures")return null;
+    const replay=replayIndex>=0&&replayIndex<currentBars.length-1;
+    return futuresChartBiasView({contract:selectedChartSymbol,state:futuresBiasChartState,replay});
+  }
+  function renderFuturesChartBias(){
+    const view=currentFuturesBiasView(), panel=$("chartFuturesBias");
+    if(!panel)return view;
+    panel.hidden=!view||chartViewMode==="tradingview";
+    if(!view)return null;
+    panel.dataset.tone=view.tone;
+    $("chartFuturesBiasDirection").textContent=view.label;
+    $("chartFuturesBiasScore").textContent=view.score===null?"Rule score —":(view.score>0?"+":"")+view.score+" / 100 · rule score";
+    $("chartFuturesBiasContext").textContent=selectedChartSymbol+" · "+(view.asOf?"As of "+dateValue(view.asOf).toLocaleString():"Latest contract analysis")+" · "+view.reason;
+    const host=$("chartFuturesBiasFrames");
+    const signature=JSON.stringify(view.frames);
+    if(host.dataset.signature!==signature){
+      host.dataset.signature=signature;
+      host.replaceChildren(...view.frames.map(frame=>{
+        const box=document.createElement("span");box.className="futures-bias-frame";box.dataset.tone=frame.tone;
+        const name=document.createElement("small"),value=document.createElement("b");name.textContent=frame.timeframe.toUpperCase();value.textContent=frame.label;box.append(name,value);return box;
+      }));
+    }
+    $("chartFuturesBiasRefresh").disabled=Boolean(futuresBiasChartState?.loading)||replayIndex>=0&&replayIndex<currentBars.length-1;
+    return view;
+  }
+  function drawFuturesChartBias(ctx,width,view){
+    if(!view)return;
+    const color={bullish:"#72e6a5",bearish:"#ef838a",neutral:"#d7c58c",mixed:"#e9bd68",warning:"#e9bd68",muted:"#a5b7bd"}[view.tone]||"#a5b7bd";
+    ctx.save();ctx.fillStyle=activeChartTheme().bg;ctx.fillRect(0,0,width,30);
+    ctx.fillStyle=color;ctx.fillRect(0,0,4,30);ctx.font="bold 11px DM Sans";
+    ctx.fillText("FUTURES BIAS · "+view.label,11,19,width-22);ctx.restore();
+  }
   function drawChart(bars) {
     const canvas = $("priceChart"); if (!canvas) return;
     const rect = canvas.getBoundingClientRect(), width = Math.max(220, rect.width), height = Math.max(220, rect.height), dpr = window.devicePixelRatio || 1;
     canvas.width = Math.floor(width * dpr); canvas.height = Math.floor(height * dpr);
     const ctx = canvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, width, height);
     ctx.fillStyle = activeChartTheme().bg; ctx.fillRect(0, 0, width, height);
+    const futuresView=renderFuturesChartBias();drawFuturesChartBias(ctx,width,futuresView);
     const rlSignal=calculateRLPullback(bars,selectedInterval);renderRLPullbackSignal(rlSignal);
-    if (!bars.length) { ctx.fillStyle = "#81988c"; ctx.font = "12px DM Sans"; ctx.fillText("No verified candles available for this request.", 18, 32); return; }
+    if (!bars.length) { ctx.fillStyle = "#81988c"; ctx.font = "12px DM Sans"; ctx.fillText("No verified candles available for this request.", 18, futuresView?51:32); return; }
     const chartBars = chartStyle === "heikin" ? heikinBars(bars) : bars;
     const windowRange=getChartWindow(bars.length),visible=chartBars.slice(windowRange.start,windowRange.end),offset=windowRange.start;
     const futurePlan=futurePlanAtReplay(bars,windowRange);
@@ -1287,7 +1326,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
       for (const value of series.slice(offset,windowRange.end)) if (Number.isFinite(value)) { max = Math.max(max, value); min = Math.min(min, value); }
     }
     const pad = (max - min) * .08 || 1; max += pad; min -= pad;
-    const left = 12, right = 64, top = 16, bottom = 28, plotW = width - left - right, plotH = height - top - bottom;
+    const left = 12, right = 64, top = futuresView?38:16, bottom = 28, plotW = width - left - right, plotH = height - top - bottom;
     const y = v => top + (max - v) / (max - min) * plotH;
     ctx.strokeStyle = activeChartTheme().grid; ctx.lineWidth = 1; ctx.fillStyle = "#789084"; ctx.font = "9px DM Mono";
     for (let i = 0; i <= 4; i++) {
@@ -1929,7 +1968,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     const current=()=>owner===userId&&epoch===chartLoadEpoch&&symbolAtLoad===selectedChartSymbol&&intervalAtLoad===selectedInterval;
     stopReplay();
     updateGuideInterval();
-    const futuresSelected=item?.type==="Futures";document.querySelectorAll("[data-interval]").forEach(button=>{button.disabled=Boolean(futuresSelected&&!["1d","4h","1h","15m","5m"].includes(button.dataset.interval));button.title=button.disabled?"This timeframe is not available in the futures feed":"";});
+    const futuresSelected=item?.type==="Futures"||item?.assetClass==="futures";futuresBiasChartState=futuresSelected?{contract:symbolAtLoad,loading:true}:null;document.querySelectorAll("[data-interval]").forEach(button=>{button.disabled=Boolean(futuresSelected&&!["1d","4h","1h","15m","5m"].includes(button.dataset.interval));button.title=button.disabled?"This timeframe is not available in the futures feed":"";});
     if(futuresSelected&&!["1d","4h","1h","15m","5m"].includes(selectedInterval)){selectedInterval="1d";document.querySelectorAll("[data-interval]").forEach(button=>button.classList.toggle("active",button.dataset.interval==="1d"));return loadChart();}
     currentBars=[];replayIndex=-1;redrawChartAndPanels();
     if(!item){currentBars=[];replayIndex=-1;chartPanOffset=0;$("chartStatus").textContent="Choose a symbol from your watchlist or the RTIC market library.";drawChart([]);drawIndicatorPanels([]);renderMarketHealth([]);updateReplayUI();$("fundamentalSymbol").textContent="Select a stock or ETF";return;}
@@ -1942,6 +1981,9 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
         const endpoint=FUTURES_MARKET_DATA_URL+"?action=frames&contract="+encodeURIComponent(item.symbol);
         const response=await fetch(endpoint,{signal:controller.signal,headers:{"apikey":SUPABASE_PUBLISHABLE_KEY,"Authorization":"Bearer "+active.access_token,"Accept":"application/json"},cache:"no-store"});
         const payload=await response.json().catch(()=>({}));if(!current())return;
+        const engine=window.ROLyfeFuturesBias;
+        const verified=Boolean(response.ok&&payload.frames&&typeof engine?.analyze==="function");
+        futuresBiasChartState={contract:item.symbol,loading:false,frames:verified?payload.frames:null,result:verified?engine.analyze({frames:payload.frames},{now:Date.now()}):null,error:!verified};
         window.dispatchEvent(new CustomEvent("rolyfe:futures-frames-loaded",{detail:{contract:item.symbol,frames:payload.frames||{},provider:payload.provider,asOf:payload.fetchedAt,error:response.ok?null:(payload.error||"Futures data request failed.")}}));
         const frame=payload.frames?.[intervalAtLoad];
         const bars=normalizeFuturesBars(frame?.bars);
@@ -1959,6 +2001,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
         $("chartFootnote").textContent="Historical data · Contract "+item.symbol+" · As of "+(frame.asOf||"provider timestamp not supplied")+". RL and technical indicators recalculate from these provider-returned OHLCV bars. Historical bars are not assumed real-time.";
       }catch(error){
         if(!current())return;
+        futuresBiasChartState={contract:item.symbol,loading:false,error:true};
         window.dispatchEvent(new CustomEvent("rolyfe:futures-frames-loaded",{detail:{contract:item.symbol,frames:{},error:error?.message||"Secure futures history could not be reached."}}));
         currentBars=[];replayIndex=-1;drawChart([]);drawIndicatorPanels([]);renderMarketHealth([]);updateReplayUI();
         $("chartStatus").textContent=error?.message||"Secure futures history could not be reached.";
@@ -2752,6 +2795,9 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     }
     if(area.includes("journal"))return "Private journal · Open a record to review it.";
     if(/calendar|library|overview|watchlists|instrument directory/.test(area))return "Choose an instrument or open the relevant section. No scan or calculation is implied.";
+    if(area.includes("chart")||area.includes("futures")||area.includes("execution")){
+      const bias=currentFuturesBiasView();if(bias)return "Futures bias: "+bias.label+(bias.score===null?"":" · "+bias.score+"/100 rule score")+" · "+bias.reason;
+    }
     if(area.includes("execution")||area.includes("options")||area.includes("futures"))return "Read the visible quote or contract-specific calculator. Paper mode only.";
     if(chartViewMode==="tradingview"&&area.includes("chart"))return "Standard external chart. Switch to RO’Lyfe RL chart for local verified readings.";
     const bars=replayBars(),bar=bars.at(-1);
@@ -2847,4 +2893,12 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   setInterval(updateClock,1000);
   setInterval(refreshQuotes,60000);
   setInterval(refreshActiveInstrumentQuote,60000);
+  // Re-evaluate age locally, without fetching extra data or displaying later replay bars.
+  setInterval(()=>{
+    const state=futuresBiasChartState,engine=window.ROLyfeFuturesBias;
+    if(state?.frames&&state.contract===selectedChartSymbol&&typeof engine?.analyze==="function"){
+      const next=engine.analyze({frames:state.frames},{now:Date.now()});
+      if(JSON.stringify(next)!==JSON.stringify(state.result)){state.result=next;renderFuturesChartBias();if($("priceChart").getClientRects().length)drawChart(replayBars());renderDeskCoach();}
+    }
+  },60000);
 })();
