@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {publicDataText, publicDataError, positiveOrNull, draftBracketRead} from "../desk-guidance.js";
+assert.equal(publicDataText("Tickerbot / Alpha Vantage / Finnhub"), "market data service / market data service / market data service");
+assert.match(publicDataError("Tickerbot request: HTTP 410"), /live route unavailable/);
+assert.doesNotMatch(publicDataError("Tickerbot request: HTTP 410"), /Tickerbot/i);
+assert.equal(positiveOrNull(null), null);
+assert.equal(positiveOrNull(""), null);
+assert.equal(positiveOrNull(0), null);
+assert.equal(draftBracketRead({entry:100,stop:"",target:"",side:"Long"}).state,"observation");
+assert.equal(draftBracketRead({entry:100,stop:98,target:104,side:"Long"}).ratio,2);
+assert.equal(draftBracketRead({entry:100,stop:102,target:96,side:"Short"}).ratio,2);
+assert.equal(draftBracketRead({entry:100,stop:101,target:104,side:"Long"}).state,"invalid");
+console.log("PASS: safe diagnostics, missing values, two-sided draft brackets");
