@@ -19,7 +19,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   const $ = (id) => document.getElementById(id);
   let userId = null, session = null, watchlist = [], journal = [], calendarEvents = [], currentPlan = null;
   let cloudReady = false, loadingUserId = null, loadedUserId = null;
-  let importedScanBatch = [], schwabImport = null, scannerEpoch = 0, scannerAbort = null;
+  let importedScanBatch = [], schwabImport = null, scannerEpoch = 0, scannerAbort = null, historyScanOffset=0;
   let executionChartOpen=true, chartLoadEpoch=0, chartLoadAbort=null, rlUniversePage=0, rlUniverseEpoch=0, rlUniverseAbort=null, rlUniverseResults=[], rlGuideStep=0;
   let syncQueue = Promise.resolve();
   const knownCloud = { watchlist: new Set(), journal: new Set(), calendar: new Set() };
@@ -1937,7 +1937,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   }));
   window.addEventListener("resize",()=>{if(currentBars.length)redrawChartAndPanels();if(currentFundamentals)renderFundamentals(currentFundamentals);if(studyBars.length)drawStudyChart(studyBars);});
 
-  async function runScanner() {
+  async function runScanner(mode="live") {
     const universe=$("scanAsset").value;
     const groups=[];
     if(universe==="imported"){
@@ -1965,13 +1965,45 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     const scanOwner=userId, epoch=++scannerEpoch;
     scannerAbort?.abort(); const controller=new AbortController(); scannerAbort=controller;
     const currentScan=()=>epoch===scannerEpoch && scanOwner===userId;
-    $("runScanner").disabled=true;$("runScanner").textContent="Scanning…";
-    $("scannerStatus").textContent="Requesting verified Tickerbot scan data for "+totalRequested+" symbols…";
+    $("scanAsset").disabled=true;$("runScanner").disabled=true;$("runScanner").textContent="Scanning…";$("runHistoricalScanner").disabled=true;$("nextHistoricalScan").disabled=true;
+    $("scannerStatus").textContent=mode==="historical"?"Requesting the next five verified daily historical series…":"Requesting verified Tickerbot scan data for "+totalRequested+" symbols…";
     $("scannerBody").innerHTML='<tr><td colspan="11" class="empty-cell">Scanner is running. Results will appear here when the provider responds.</td></tr>';
     try{
       const {data:{session:active}}=await supabase.auth.getSession();
       if(!active?.access_token)throw new Error("Your secure session expired. Sign in again to scan.");
       if(!currentScan())return;
+      if(mode==="historical"){
+        const items=groups.flatMap(group=>group.items), offset=Math.min(historyScanOffset,Math.max(0,items.length-1)), batch=items.slice(offset,offset+5);
+        const tbody=$("scannerBody");tbody.replaceChildren();
+        const fmt=n=>Number.isFinite(n)?n.toFixed(2):"—";
+        const compare=(close,avg)=>Number.isFinite(avg)?(close>avg?"Above":close<avg?"Below":"Equal"):"—";
+        let verified=0;
+        for(const item of batch){
+          if(!currentScan())return;
+          const tr=document.createElement("tr");
+          try{
+            const url=MARKET_DATA_URL+"?provider=tickerbot&symbol="+encodeURIComponent(tickerbotSymbol(item))+"&interval=1d&limit=500&session=all";
+            const res=await fetch(url,{signal:controller.signal,headers:{"apikey":SUPABASE_PUBLISHABLE_KEY,"Authorization":"Bearer "+active.access_token,"Accept":"application/json"}});
+            const payload=await res.json();if(!currentScan())return;
+            if(!res.ok||!Array.isArray(payload.bars))throw new Error((payload.error||"History unavailable")+(payload.providerStatus?" · HTTP "+payload.providerStatus:""));
+            const bars=normalizeRLBars(payload.bars);if(!bars.length)throw new Error("No valid provider bars");
+            const last=bars.at(-1),closes=bars.map(b=>b.c),volumes=bars.slice(-21,-1).map(b=>b.v);
+            const avgVolume=volumes.length===20&&volumes.every(v=>Number.isFinite(v)&&v>0)?volumes.reduce((sum,v)=>sum+v,0)/20:null;
+            const relative=Number.isFinite(last.v)&&avgVolume>0?last.v/avgVolume:null;
+            const values=[item.symbol+" · "+(payload.provider||"provider")+" · "+new Date(last.t).toISOString().slice(0,10)+" · "+bars.length+" bars",fmt(last.c),fmt(rsiSeries(closes,14).at(-1)),fmt(relative),fmt(macdSeries(closes).histogram.at(-1)),"—","—",compare(last.c,movingAverage(closes,20).at(-1)),compare(last.c,movingAverage(closes,50).at(-1)),compare(last.c,movingAverage(closes,200).at(-1))];
+            for(const value of values){const td=document.createElement("td");td.textContent=value;tr.append(td);}
+            const action=document.createElement("td"),btn=document.createElement("button");btn.type="button";btn.className="table-action";btn.textContent="Chart ↗";btn.addEventListener("click",()=>openChartForSymbol(item.symbol));action.append(btn);tr.append(action);verified++;
+          }catch(error){if(!currentScan())return;const td=document.createElement("td");td.colSpan=11;td.className="empty-cell";td.textContent=item.symbol+" · "+(error.message||"Provider history unavailable");tr.append(td);}
+          tbody.append(tr);
+          $("scannerStatus").textContent="Historical · processed "+tbody.children.length+" of "+batch.length+" symbols…";
+        }
+        if(currentScan()){
+          $("scannerStatus").textContent="Historical daily scan · "+(offset+1)+"–"+(offset+batch.length)+" of "+items.length+" selected symbols · "+verified+" verified histories. Prices are last historical closes, not live quotes. Relative volume uses the prior 20 bars; ADX/VWAP unavailable in this fallback.";
+          historyScanOffset=offset+batch.length;
+          $("nextHistoricalScan").hidden=historyScanOffset>=items.length;
+        }
+        return;
+      }
       const allResults=[],notFound=[];
       for(const group of groups){
         const symbols=group.items.map(tickerbotSymbol);
@@ -2006,9 +2038,12 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
       if(!currentScan())return;
       $("scannerBody").innerHTML='<tr><td colspan="11" class="empty-cell">'+safe(error.message||"Scanner did not return verified results.")+'</td></tr>';
       $("scannerStatus").textContent="Scan not completed: "+(error.message||"Provider did not return results")+". Try a smaller batch or the RL history scan below. No estimated results.";
-    }finally{if(currentScan()){$("runScanner").disabled=false;$("runScanner").textContent="Run scan";scannerAbort=null;}}
+    }finally{if(currentScan()){$("scanAsset").disabled=false;$("runScanner").disabled=false;$("runScanner").textContent="Run scan";$("runHistoricalScanner").disabled=false;$("nextHistoricalScan").disabled=false;scannerAbort=null;}}
   }
-  $("runScanner").addEventListener("click",runScanner);
+  $("runScanner").addEventListener("click",()=>{historyScanOffset=0;$("nextHistoricalScan").hidden=true;runScanner();});
+  $("runHistoricalScanner").addEventListener("click",()=>{historyScanOffset=0;$("nextHistoricalScan").hidden=true;runScanner("historical");});
+  $("nextHistoricalScan").addEventListener("click",()=>runScanner("historical"));
+  $("scanAsset").addEventListener("change",()=>{historyScanOffset=0;$("nextHistoricalScan").hidden=true;});
 
   const scannerPanelUrls={
     sector:"https://rolrichman.github.io/RO-Lyfe-Live-Sports-Center/?embed=market-lab",
