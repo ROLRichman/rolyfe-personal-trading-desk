@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="execution.css">
   <link rel="stylesheet" href="setup-library.css">
   <link rel="stylesheet" href="tradingview-news.css">
-  <link rel="stylesheet" href="desk-layout.css?v=20261219-5">
+  <link rel="stylesheet" href="desk-layout.css?v=20261219-6">
 </head>
 <body>
   <section class="auth-gate" id="authGate">
@@ -235,8 +235,13 @@
           <div class="chart-status" id="chartStatus">Select a symbol to load verified historical candles.</div>
           <div class="chart-interaction-hint">Drag to pan · Pinch/scroll to zoom · Tap for OHLC</div>
           <div class="chart-theme-row"><label for="chartTheme">Chart theme</label><select id="chartTheme"><option value="emerald">RO’Lyfe Emerald</option><option value="ocean">Ocean Pulse</option><option value="quantum">Purple Quantum</option><option value="gold">Golden Bull</option><option value="crimson">Crimson Velocity</option></select><span id="crosshairReadout" aria-live="polite">Tap a candle to inspect OHLC</span></div>
-          <div class="chart-view-actions" aria-label="Chart view controls"><button class="secondary-btn" id="chartFocus" type="button" aria-pressed="false">Focus chart</button><button class="text-button" id="zoomIn" type="button">Zoom +</button><button class="text-button" id="zoomOut" type="button">Zoom −</button><button class="text-button" id="zoomReset" type="button">Reset zoom</button><button class="text-button" id="chartAtlasQuick" type="button">Ask Atlas</button><button class="secondary-btn" id="chartRLQuick" type="button">RL setup ↓</button><button class="secondary-btn" id="chartFutureQuick" type="button">Future Bars +</button><button class="secondary-btn" id="chartFuturesQuick" type="button">Futures execution</button></div><section id="tradingViewChartPanel" hidden><p id="tradingViewChartStatus" role="status" class="data-footnote"></p><div id="tradingViewChartHost"></div><a id="tradingViewChartLink" class="text-button" href="https://www.tradingview.com/chart/" target="_blank" rel="noopener noreferrer">Open TradingView separately ↗</a><p class="data-footnote">TradingView uses its own data source and controls; native RL indicators, replay and paper plans are separate.</p></section>
-          <div class="chart-canvas-wrap"><canvas id="priceChart" aria-label="Historical candlestick chart"></canvas></div>
+          <div class="chart-view-actions" aria-label="Chart view controls"><button class="secondary-btn" id="chartFocus" type="button" aria-pressed="false">Focus chart</button><button class="text-button" id="zoomIn" type="button">Zoom +</button><button class="text-button" id="zoomOut" type="button">Zoom −</button><button class="text-button" id="zoomReset" type="button">Reset zoom</button><button class="text-button" id="chartAtlasQuick" type="button">Ask Atlas</button><button class="secondary-btn" id="chartRLQuick" type="button">RL setup ↓</button><button class="secondary-btn" id="chartFutureQuick" type="button">Future Bars +</button><button class="secondary-btn" id="chartFuturesBiasQuick" type="button">Futures bias &amp; contracts</button><button class="secondary-btn" id="chartFuturesQuick" type="button">Futures execution</button></div><section id="tradingViewChartPanel" hidden><p id="tradingViewChartStatus" role="status" class="data-footnote"></p><div id="tradingViewChartHost"></div><a id="tradingViewChartLink" class="text-button" href="https://www.tradingview.com/chart/" target="_blank" rel="noopener noreferrer">Open TradingView separately ↗</a><p class="data-footnote">TradingView uses its own data source and controls; native RL indicators, replay and paper plans are separate.</p></section>
+          <section class="chart-futures-bias" id="chartFuturesBias" aria-label="Futures bias on chart" data-tone="muted" hidden>
+            <div class="futures-bias-heading"><div><small>MULTI-TIMEFRAME FUTURES BIAS</small><strong id="chartFuturesBiasDirection" role="status">BIAS UNAVAILABLE</strong></div><button class="secondary-btn" type="button" id="chartFuturesBiasRefresh">Refresh</button></div>
+            <div id="chartFuturesBiasScore" class="futures-bias-score">Rule score —</div>
+            <div id="chartFuturesBiasFrames" class="futures-bias-frames"></div>
+            <p id="chartFuturesBiasContext" class="futures-bias-note">Choose a verified contract.</p>
+          </section><div class="chart-canvas-wrap"><canvas id="priceChart" aria-label="Historical candlestick chart"></canvas></div>
           <section class="rl-pullback-panel" id="rlPullbackPanel">
             <div class="rl-pullback-head">
               <div><div class="eyebrow">RO’LYFE SYSTEM · RL PULLBACK</div><h3>RL Pullback setup</h3><p>Review trend, pullback and momentum using EMA 20/50/200, VWAP, RSI, MACD, Stochastic and HMA 32.</p></div>
@@ -647,7 +652,7 @@
   <script src="shared/futures-bias.js?v=20261124-1"></script>
   <script src="shared/futures-bias-widget.js?v=20261124-2"></script>
   <script src="shared/atlas-local.js?v=20261124-1"></script>
-  <script type="module" src="app.js?v=20261219-5"></script>
+  <script type="module" src="app.js?v=20261219-6"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
@@ -663,6 +668,6 @@
   <script src="tradingview-news.js" defer></script>
 
 <!-- Academy opens its original full page; no remote floating launcher on the desk. -->
-<script src="desk-layout.js?v=20261219-5" defer></script>
+<script src="desk-layout.js?v=20261219-6" defer></script>
 <script>(()=>{"use strict";if(document.getElementById("rolJamalDock"))return;const U="https://agent.jotform.com/019bdd1fe57172838101dccf3612b1e9e787",embed=U+"?embedMode=iframe&autofocus=0&background=1&shadow=1";const dock=document.createElement("details");dock.id="rolJamalDock";dock.innerHTML='<summary>✦ Ask Jamal</summary><p>Separate assistant. Do not share passwords or sensitive financial information.</p><div class="rj-actions"><button type="button" data-rj="start">Open Jamal here</button><button type="button" data-rj="close" hidden>Close conversation</button><a href="'+U+'" target="_blank" rel="noopener noreferrer">Open separately ↗</a></div><p data-rj="status" role="status"></p><iframe title="Jamal — RO’Lyfe assistant" hidden allow="fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>';const style=document.createElement("style");style.textContent="#rolJamalDock{box-sizing:border-box;min-width:0;max-width:100%;margin:12px 0;padding:12px;border:1px solid currentColor;border-radius:12px}#rolJamalDock summary{cursor:pointer;font-weight:700}#rolJamalDock .rj-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#rolJamalDock button{min-height:44px}#rolJamalDock iframe{display:block;width:100%;height:clamp(420px,75dvh,850px);border:0;border-radius:10px;background:#fff}#rolJamalDock [hidden]{display:none!important}";document.head.append(style);const host=document.getElementById("deskJamalSlot");if(host)host.append(dock);const frame=dock.querySelector("iframe"),status=dock.querySelector("[data-rj=status]"),close=dock.querySelector("[data-rj=close]");function stop(){frame.removeAttribute("src");frame.hidden=true;close.hidden=true;status.textContent="Conversation closed."}function open(){dock.open=true;if(!navigator.onLine){status.textContent="Jamal needs an internet connection. You can still use your local tools.";return}if(!frame.hasAttribute("src"))frame.src=embed;frame.hidden=false;close.hidden=false;status.textContent="Use the separate link if this conversation does not load."}dock.querySelector("[data-rj=start]").onclick=open;close.onclick=()=>{stop();dock.open=false};dock.addEventListener("toggle",()=>{if(!dock.open&&frame.hasAttribute("src"))stop()});document.addEventListener("click",e=>{const a=e.target.closest?.("a[href]");if(!a||dock.contains(a)||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;try{const u=new URL(a.href);if((u.hostname==="agent.jotform.com"||u.hostname==="www.jotform.com")&&u.pathname.endsWith("/019bdd1fe57172838101dccf3612b1e9e787")){e.preventDefault();open();dock.scrollIntoView({block:"start",behavior:"smooth"})}}catch{}});window.addEventListener("pagehide",stop);window.ROLYFE_JAMAL={open:()=>{open();dock.scrollIntoView({block:"start",behavior:"smooth"})},close:()=>{stop();dock.open=false}}})();</script></body>
 </html>
