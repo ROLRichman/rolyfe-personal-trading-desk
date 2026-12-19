@@ -135,4 +135,9 @@ body.desk-chart-focus #primaryChartPanel .chart-canvas-wrap{height:clamp(340px,6
 
 #execRLChartToggle[aria-pressed=true],#execStandardChart[aria-pressed=true],#chartPresetStandard[aria-pressed=true],#chartPresetRL[aria-pressed=true]{border-color:#83f3b7;color:#b9f9d3;box-shadow:0 0 12px #72e6a522}
 .panel .form-error{color:var(--red)}
-@media(max-width:520px){#futuresBiasPanel [class*="grid"]{grid-template-columns:minmax(0,1fr)!important}#futuresBiasPanel select{width:100%;max-width:100%}#futuresBiasPanel [class*="status"]{overflow-wrap:anywhere}}
+#futuresBiasPanel .rol-fb-controls label,#futuresBiasPanel .rol-fb-bias-card small,#futuresBiasPanel .rol-fb-score-card small{font-size:11px}
+#futuresBiasPanel .rol-fb-meta,#futuresBiasPanel .rol-fb-frame span,#futuresBiasPanel .rol-fb-status,#futuresBiasPanel .rol-fb-disclaimer{font-size:12px;line-height:1.5}
+#futuresBiasPanel .rol-fb-direction{font-size:clamp(18px,4vw,26px);overflow-wrap:normal;word-break:normal}
+#futuresBiasPanel select{width:100%;max-width:100%}
+@media(max-width:700px){#futuresBiasPanel .rol-fb-controls,#futuresBiasPanel .rol-fb-summary{grid-template-columns:minmax(0,1fr)}#futuresBiasPanel .rol-fb-controls label:nth-child(2){grid-column:auto}}
+@media(max-width:420px){#futuresBiasPanel .rol-fb-frames{grid-template-columns:minmax(0,1fr)}#futuresBiasPanel .rol-futures-bias{padding:11px}.chart-view-actions button{flex:1 1 43%}}
