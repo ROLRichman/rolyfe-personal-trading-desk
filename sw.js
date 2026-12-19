@@ -1,6 +1,6 @@
 /* RO’Lyfe Personal Trading Desk: offline app-shell cache.
    Live market data, Supabase sync/auth, external charts and AI remain online services. */
-const CACHE_NAME = "rolyfe-personal-desk-shell-v14";
+const CACHE_NAME = "rolyfe-personal-desk-shell-v15";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -11,6 +11,8 @@ const APP_SHELL = [
   "./desk-layout.css",
   "./desk-layout.js",
   "./desk-guidance.js",
+  "./futures-chart-bias.js",
+  "./shared/futures-bias.js",
   "./execution.css",
   "./setup-library.css",
   "./setup-library.js",
