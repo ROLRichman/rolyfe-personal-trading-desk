@@ -23,7 +23,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
   let executionChartOpen=true, chartLoadEpoch=0, chartLoadAbort=null, rlUniversePage=0, rlUniverseEpoch=0, rlUniverseAbort=null, rlUniverseResults=[], rlGuideStep=0;
   let syncQueue = Promise.resolve();
   const knownCloud = { watchlist: new Set(), journal: new Set(), calendar: new Set() };
-  const quoteCache = new Map();
+  const quoteCache = new Map(), futuresCloseCache=new Map();
   const watchlistSignals = new Map();
   let watchlistSignalsRetrievedAt = null;
   const MARKET_LIBRARY_ITEMS = [...MARKET_LIBRARY.stocks, ...MARKET_LIBRARY.crypto];
@@ -719,7 +719,9 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     if(!item)return;
     const typeLabel=item.type==="Futures"?"FUTURES":item.type==="Crypto"?"CRYPTO SPOT":item.type==="ETF"?"ETF":"STOCK";
     $("instrumentFloatSymbol").textContent=item.displaySymbol||item.symbol;$("instrumentFloatOpen").title="Open active instrument picker";
-    $("instrumentFloatPrice").textContent=quote&&!quote.error&&Number(quote.price)>0?price(quote.price):"—";
+    const historical=item.type==="Futures"?futuresCloseCache.get(item.symbol):null;
+    $("instrumentFloatPrice").textContent=quote&&!quote.error&&Number(quote.price)>0?price(quote.price):historical?price(historical.close)+" close":"—";
+    if(historical){$("instrumentFloatOpen").title="Historical futures close · "+historical.asOf;}
     const hasBid=quote&&!quote.error&&Number.isFinite(Number(quote.bid))&&Number(quote.bid)>0;
     const hasAsk=quote&&!quote.error&&Number.isFinite(Number(quote.ask))&&Number(quote.ask)>0;
     const bidAsk=hasBid||hasAsk?"Bid "+(hasBid?price(quote.bid):"—")+" · Ask "+(hasAsk?price(quote.ask):"—"):"Bid/ask unavailable";
@@ -1850,6 +1852,8 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
     chartLoadAbort?.abort();const controller=new AbortController();chartLoadAbort=controller;
     const current=()=>owner===userId&&epoch===chartLoadEpoch&&symbolAtLoad===selectedChartSymbol&&intervalAtLoad===selectedInterval;
     stopReplay();
+    const futuresSelected=item?.type==="Futures";document.querySelectorAll("[data-interval]").forEach(button=>{button.disabled=Boolean(futuresSelected&&!["1d","4h","1h","15m","5m"].includes(button.dataset.interval));button.title=button.disabled?"This timeframe is not available in the futures feed":"";});
+    if(futuresSelected&&!["1d","4h","1h","15m","5m"].includes(selectedInterval)){selectedInterval="1d";document.querySelectorAll("[data-interval]").forEach(button=>button.classList.toggle("active",button.dataset.interval==="1d"));return loadChart();}
     currentBars=[];replayIndex=-1;redrawChartAndPanels();
     if(!item){currentBars=[];replayIndex=-1;chartPanOffset=0;$("chartStatus").textContent="Choose a symbol from your watchlist or the RTIC market library.";drawChart([]);drawIndicatorPanels([]);renderMarketHealth([]);updateReplayUI();$("fundamentalSymbol").textContent="Select a stock or ETF";return;}
     $("chartStatus").textContent="Loading "+item.symbol+" · "+selectedInterval+" candles…";
@@ -1871,7 +1875,7 @@ import { mountTradingView, clearTradingView } from "./tradingview-chart.js";
           return;
         }
         currentBars=bars;replayIndex=currentBars.length-1;chartPanOffset=0;redrawChartAndPanels();
-        $("instrumentFloatPrice").textContent=price(bars.at(-1).c)+"*";$("instrumentFloatOpen").title="Historical futures close · "+(frame.asOf||"provider timestamp unavailable");$("instrumentFloatChange").textContent="* Historical close · Massive Futures";
+        futuresCloseCache.set(item.symbol,{close:bars.at(-1).c,asOf:frame.asOf||"provider timestamp unavailable"});renderActiveInstrumentQuote(item,null);
         $("fundamentalSymbol").textContent=item.symbol+" · futures contract · company fundamentals not applicable";
         const visibleCount=Math.min(chartVisibleCount(),currentBars.length);
         $("chartStatus").textContent=item.symbol+" · "+selectedInterval.toUpperCase()+" · Showing "+visibleCount+" of "+currentBars.length+" candles · Massive Futures";
