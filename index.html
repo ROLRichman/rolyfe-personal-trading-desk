@@ -166,9 +166,10 @@
           <p class="data-footnote" id="marketLibraryStatus">Select Open chart to study any library symbol. Add to My Watchlist to include it in your personal favorites and quote refresh.</p>
           <div class="market-library-list" id="marketLibraryResults"></div>
         </details>
+        <div id="primaryChartHome" hidden></div>
               <article class="panel chart-panel" id="primaryChartPanel">
           <div class="panel-head chart-panel-heading">
-            <div><div class="eyebrow">PRICE ACTION</div><h2>Multi-timeframe chart</h2></div>
+            <div><div class="eyebrow">PRICE ACTION</div><h2>Multi-timeframe chart</h2><div class="watch-actions"><button id="chartPresetStandard" class="secondary-btn" type="button" aria-pressed="false">Standard chart</button><button id="chartPresetRL" class="secondary-btn" type="button" aria-pressed="true">RO’Lyfe RL chart</button><button id="rlGuideFromChart" class="text-button" type="button">Atlas step-by-step guide ↗</button><button id="execChartBackTicket" class="secondary-btn" type="button" hidden>Paper ticket ↓</button></div></div>
             <div class="chart-selects">
               <label class="chart-control"><span>CHART SYMBOL</span><select id="chartSymbol" aria-label="Chart symbol"><option value="">Select a watchlist symbol</option></select></label>
               <label class="chart-control"><span>CHART STYLE</span><select id="chartStyle" aria-label="Chart style"><option value="candles">Candles</option><option value="heikin">Heikin-Ashi</option><option value="line">Line</option></select></label>
@@ -383,6 +384,20 @@
           <div class="table-wrap"><table><thead><tr><th>SYMBOL</th><th>PRICE</th><th>RSI 14</th><th>REL VOL</th><th>MACD HIST</th><th>ADX 14</th><th>VWAP</th><th>SMA 20</th><th>SMA 50</th><th>SMA 200</th><th>CHART</th></tr></thead><tbody id="scannerBody"><tr><td colspan="11" class="empty-cell">Choose a scan universe and run a scan.</td></tr></tbody></table></div>
           <p class="data-footnote" id="scannerStatus">Scanner access depends on the Tickerbot provider entitlement configured server-side.</p>
         </article>
+        <details class="panel market-library-panel" id="rlUniversePanel">
+          <summary><span><b>RL Setup Universe</b><small>Original RL strategy · manual provider candle research</small></span><span class="guide-summary-action">Open RL universe +</span></summary>
+          <p class="subhead">Evaluate EMA 20/50/200, VWAP, the pullback/reclaim or rejection, RSI, MACD, Stochastic and HMA 32 using the same RL rule engine as the chart. Run up to five symbols per request; this is not a recommendation or background alert.</p>
+          <div class="market-library-tools">
+            <label class="library-filter"><span>WATCH UNIVERSE</span><select id="rlUniverseSource"><option value="all">Complete RL library · 126</option><option value="stocks">Stocks &amp; ETFs</option><option value="crypto">Crypto</option><option value="favorites">My favorites</option><option value="imported">Selected imported batch</option></select></label>
+            <label class="library-filter"><span>TIMEFRAME</span><select id="rlUniverseInterval"><option value="1d">Daily</option><option value="4h">4H</option><option value="1h">1H</option><option value="15m">15M</option><option value="5m">5M</option></select></label>
+          </div>
+          <p class="data-footnote" id="rlUniverseBatch" role="status"></p>
+          <div class="watch-actions"><button class="secondary-btn" type="button" id="rlUniversePrev">Previous batch</button><button class="secondary-btn" type="button" id="rlUniverseNext">Next batch</button><button class="primary-btn" type="button" id="rlUniverseRun">Run RL scan</button><button class="text-button" type="button" id="rlUniverseGuide">Atlas learning guide ↗</button></div>
+          <div class="watch-actions"><label><input type="checkbox" id="rlUniverseReadyOnly"> Show rule-confirmed setups only</label></div>
+          <p class="data-footnote" id="rlUniverseStatus" role="status">No scan run. A confluence score is not a probability.</p>
+          <div class="table-wrap"><table><thead><tr><th>SYMBOL</th><th>RL STATUS</th><th>DIRECTION</th><th>RULE SCORE</th><th>RSI</th><th>LAST CANDLE (UTC)</th><th>CHART</th></tr></thead><tbody id="rlUniverseRows"><tr><td colspan="7" class="empty-cell">Choose a batch and run the RL check.</td></tr></tbody></table></div>
+          <p class="data-footnote">Minimum 200 valid candles. Partial current candles, delayed data and provider limits can affect the result. Futures use their separate contract history and risk planner.</p>
+        </details>
         <details class="scanner-directory-panel" id="scannerDirectory">
           <summary><span><b>Optional Scanner Directory</b><small>Open the other RO’Lyfe scanner engines in a separate page or an embedded panel</small></span><span class="guide-summary-action">Open tools +</span></summary>
           <div class="scanner-directory-links">
@@ -470,6 +485,22 @@
       <section class="page" id="view-execution">
         <div class="page-heading"><div class="eyebrow">PERSONAL EXECUTION · PAPER MODE</div><h1>Work the chart<span>.</span></h1><p class="subhead">Select a stock or ETF for listed options quotes, or a cryptocurrency for its spot quote and price levels. All order activity remains paper-only.</p></div>
         <div class="execution-warning"><b>SIMULATION ONLY</b><span>No brokerage orders are sent. Quotes are provider snapshots and may be delayed or unavailable.</span></div>
+        <article class="panel" id="execChartControls">
+          <div class="panel-head"><div><h2>Execution chart</h2><p class="subhead">Use the same underlying and RL setup beside your paper ticket.</p></div></div>
+          <div class="watch-actions"><button class="secondary-btn" id="execRLChartToggle" type="button" aria-expanded="false" aria-controls="executionChartSlot">Open RO’Lyfe RL chart</button><button class="text-button" id="execStandardChart" type="button">Standard chart</button><button class="text-button" id="execOpenRLUniverse" type="button">RL Setup Universe ↗</button></div>
+          <p class="data-footnote">The chart analyzes the underlying, not the selected option contract premium. Futures contract sizing stays in the futures risk planner.</p>
+        </article>
+        <details class="panel market-library-panel" id="rlLearningGuide">
+          <summary><span><b>Atlas · RL step-by-step guide</b><small>Example, explanation, positioning and simulated execution</small></span><span class="guide-summary-action">Start learning +</span></summary>
+          <p class="subhead">Education only. The guide uses fictional prices and conditional scenarios; no recommendations, predictions or broker orders.</p>
+          <label class="field-label"><span>FICTIONAL EXAMPLE DIRECTION</span><select id="rlGuideSide"><option value="Long">Long example</option><option value="Short">Short example</option></select></label>
+          <p class="data-footnote" id="rlGuideProgress"></p><h3 id="rlGuideTitle"></h3><p id="rlGuideDescription"></p>
+          <p id="rlGuideExample" class="data-footnote"></p>
+          <div class="rl-level-grid" id="rlGuideLevels"></div>
+          <div class="watch-actions"><button class="secondary-btn" id="rlGuidePrev" type="button">Previous</button><button class="primary-btn" id="rlGuideNext" type="button">Next step</button><button class="secondary-btn" id="rlGuideAction" type="button">Open chart</button><button class="text-button" id="rlGuideAskAtlas" type="button">Ask Atlas to explain</button></div>
+          <p class="data-footnote">The guide remains readable if cloud AI is unavailable. Ask Atlas explicitly for deeper explanation; its responses may be incomplete.</p>
+        </details>
+        <div id="executionChartSlot" hidden></div>
         <article class="panel" id="futuresRiskPanel" hidden>
           <div class="eyebrow">FUTURES EXECUTION MATH · CME CONTRACT SPECIFICATIONS</div>
           <h2>Position size for your risk budget</h2>
