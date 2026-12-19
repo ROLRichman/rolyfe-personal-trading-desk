@@ -21,3 +21,7 @@ assert.match(validateFutureBarPlan({ ...long, futureBars: 7 }), /Choose 3, 5, 8 
 assert.equal(validateFutureBarPlan({ side: "Long", entry: 100, stop: null, targets: [], futureBars: 3, barStyle: "solid" }), "");
 
 console.log("PASS: RO’Lyfe Future Bars validation and schematic plan-candle generation.");
+
+
+assert.deepEqual(buildFuturePlanBars({...long, stop:null, targets:[]}), [], "Observation-only studies must not fabricate flat future candles");
+assert.deepEqual(buildFuturePlanBars({...long, targets:[null,104]}), [], "First target is required");
