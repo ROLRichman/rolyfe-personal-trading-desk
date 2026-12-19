@@ -14,21 +14,23 @@
   <link rel="stylesheet" href="execution.css">
   <link rel="stylesheet" href="setup-library.css">
   <link rel="stylesheet" href="tradingview-news.css">
+  <link rel="stylesheet" href="desk-layout.css">
 </head>
 <body>
   <section class="auth-gate" id="authGate">
     <div class="auth-card">
       <a class="brand auth-brand" href="#"><span class="brand-mark">R<span>’</span>L</span><span class="brand-copy"><strong>RO’Lyfe</strong><small>PERSONAL TRADING DESK</small></span></a>
       <div class="eyebrow">YOUR MARKET. YOUR METHOD.</div>
-      <h1>Welcome to your trading desk<span>.</span></h1>
-      <p class="auth-copy">Sign in or create your account with a secure one-time email link. Verify your email to open your personal trading workspace.</p>
+      <h1>Your trading desk<span>.</span></h1>
+      <p class="auth-copy">Sign in or create your account with a secure email link.</p>
       <form id="authForm">
         <label for="authEmail">Email address</label>
         <input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com" required>
-        <button class="primary-btn" id="authSubmit" type="submit">Continue with secure email link</button>
+        <button class="primary-btn" id="authSubmit" type="submit">Send secure sign-in link</button>
       </form>
-      <p class="auth-status" id="authStatus" role="status">No password needed. After email verification, your watchlists, paper journal, and calendar sync to your private account.</p>
-      <div class="auth-foot">SECURE SESSION · PAPER MODE · NO BROKERAGE ORDERS</div>
+      <p class="auth-status" id="authStatus" role="status">No password needed. Your watchlists, journal and calendar sync after verification.</p>
+      <div class="auth-foot">Secure session · Paper mode · No broker orders</div>
+      <a class="academy-auth-link" href="https://rolrichman.github.io/rolyfe-emg/stock-academy.html" target="_blank" rel="noopener">Mister L · Stock Academy ↗</a>
     </div>
   </section>
 
@@ -66,8 +68,27 @@
         <div class="sidebar-foot">BUILT WITH PURPOSE<br><b>RO’LYFE INTELLIGENCE</b></div>
       </div>
     </aside>
-    <button class="scanner-dock-toggle" id="scannerDockToggle" type="button" aria-expanded="false" aria-controls="scannerDock">▤ Scanners</button>
-    <aside class="scanner-dock" id="scannerDock" aria-label="Quick scanner launcher">
+    <main class="main">
+      <header class="topbar">
+        <button class="mobile-menu" id="menuToggle" aria-label="Toggle navigation">☰</button>
+        <div class="crumb">RO’LYFE <span>/</span> <b id="pageCrumb">OVERVIEW</b></div>
+        <div class="top-actions"><span class="market-pill"><i></i> PAPER MODE</span><span class="avatar">RL</span><button class="signout-btn" id="signOutBtn">Sign out</button></div>
+      </header>
+      <section class="desk-tools" aria-label="Desk tools">
+        <div id="deskSharedTools"></div>
+        <div class="desk-tool-row">
+          <div class="instrument-floater" id="instrumentFloater" hidden>
+    <button type="button" class="instrument-float-main" id="instrumentFloatOpen" aria-haspopup="dialog" aria-controls="instrumentPicker">
+      <span class="instrument-float-kicker">ACTIVE INSTRUMENT</span>
+      <span class="instrument-float-mainline"><b id="instrumentFloatSymbol">Choose symbol</b><strong id="instrumentFloatPrice">—</strong></span>
+      <small id="instrumentFloatChange">Stocks · ETFs · Crypto · 126 symbols</small>
+    </button>
+    <button type="button" class="instrument-float-search" id="instrumentFloatBrowse" aria-label="Browse symbols">⌕</button>
+  </div>
+          <div class="desk-tool-buttons"><button class="atlas-fab" id="atlasToggle" aria-label="Open Atlas assistant" aria-controls="atlasPanel" aria-expanded="false" hidden>✳ <span>Atlas</span></button><button class="scanner-dock-toggle" id="scannerDockToggle" type="button" aria-expanded="false" aria-controls="scannerDock">▤ Scanners</button>
+          <div id="deskAcademySlot"><a id="deskAcademyFallback" class="secondary-btn" href="https://rolrichman.github.io/rolyfe-emg/stock-academy.html" target="_blank" rel="noopener">Stock Academy ↗</a></div></div>
+        </div>
+        <aside class="scanner-dock" id="scannerDock" aria-label="Quick scanner launcher">
       <div class="scanner-dock-head"><b>QUICK SCANNERS</b><small>Run existing scanner presets</small></div>
       <button type="button" data-scan-preset="watchlist"><b>01</b><span>My Watchlist<small>Saved favorites</small></span>↗</button>
       <button type="button" data-scan-preset="all"><b>02</b><span>All RTIC Symbols<small>126 instruments</small></span>↗</button>
@@ -77,13 +98,8 @@
       <button type="button" data-scan-preset="sector"><b>06</b><span>Sector / Theme<small>Choose from the scanner</small></span>↗</button>
       <p>These launch the existing Watchlist Scanner. No scanner or watchlist settings are replaced.</p>
     </aside>
-
-    <main class="main">
-      <header class="topbar">
-        <button class="mobile-menu" id="menuToggle" aria-label="Toggle navigation">☰</button>
-        <div class="crumb">RO’LYFE <span>/</span> <b id="pageCrumb">OVERVIEW</b></div>
-        <div class="top-actions"><span class="market-pill"><i></i> PAPER MODE</span><span class="avatar">RL</span><button class="signout-btn" id="signOutBtn">Sign out</button></div>
-      </header>
+        <div id="deskJamalSlot"></div>
+      </section>
 
       <section class="page active" id="view-overview">
         <div class="welcome-row">
@@ -116,18 +132,18 @@
       </section>
 
       <section class="page" id="view-markets">
-        <div class="page-heading"><div class="eyebrow">MARKET RADAR</div><h1>Watchlists<span>.</span></h1><p class="subhead">Build a clean list of the symbols that deserve your attention.</p></div>
+        <div class="page-heading"><div class="eyebrow">MARKET RADAR</div><h1>Watchlists<span>.</span></h1><p class="subhead">Track favorites, study charts and scan markets.</p></div>
         <details class="panel desk-quick-guide">
-          <summary><span><b>Optional desk directions</b><small>How to add symbols, open charts, scan and plan</small></span><span class="guide-summary-action">Show guide +</span></summary>
+          <summary><span><b>Quick guide</b><small>Symbols, charts, scans and paper plans</small></span><span class="guide-summary-action">Show guide</span></summary>
           <div class="quick-guide-steps">
-            <p><b>01 · Add symbols</b> — Add personal favorites below. The global floating symbol picker stays available on every screen, with the full market grouped by sector and crypto theme.</p>
-            <p><b>02 · Open charts</b> — Pick any saved or library symbol. Drag to move through history; pinch or scroll to zoom.</p>
-            <p><b>03 · Run scanners</b> — Choose My Watchlist, all RTIC symbols, stocks/ETFs, or crypto.</p>
-            <p><b>04 · Plan &amp; record</b> — Use the Trade Planner and private paper journal. No brokerage orders are sent.</p>
+            <p><b>Add symbols</b> — Save favorites below or browse the instrument picker.</p>
+            <p><b>Open charts</b> — Choose a symbol. Drag to pan; pinch or scroll to zoom.</p>
+            <p><b>Run scanners</b> — Scan favorites, the library, stocks/ETFs or crypto.</p>
+            <p><b>Plan &amp; record</b> — Use the planner and private journal. No broker orders.</p>
           </div>
         </details>
         <article class="panel add-panel" id="addSymbolPanel">
-          <div><div class="eyebrow">BUILD YOUR RADAR</div><h2>Add a symbol</h2><p>Add a favorite to your tracked list. The floating symbol engine remains available on every screen, whether or not a symbol is saved here.</p></div>
+          <div><div class="eyebrow">BUILD YOUR RADAR</div><h2>Add a symbol</h2><p>Save a symbol to your watchlist.</p></div>
           <form id="addSymbolForm" class="add-form">
             <label class="field-label"><span>SYMBOL</span><input id="symbolInput" list="marketSymbolSuggestions" maxlength="20" placeholder="e.g. NVDA or BTC" aria-label="Symbol" required></label>
             <label class="field-label"><span>ASSET TYPE</span><select id="assetType" aria-label="Asset type"><option value="Stock">Stock</option><option value="ETF">ETF</option><option value="Crypto">Crypto</option></select></label>
@@ -135,13 +151,13 @@
           </form>
         </article>
         <article class="panel watchlist-groups-panel">
-          <div class="panel-head"><div><div class="eyebrow">TRACKED INSTRUMENTS</div><h2>Your market groups</h2><p class="subhead">Stocks, ETFs, and crypto stay separated in collapsible color-coded groups.</p></div><div class="watch-actions"><span class="count-chip" id="watchCount">0 SYMBOLS</span><button class="text-button" id="refreshQuotes">↻ Refresh quotes</button></div></div>
+          <div class="panel-head"><div><div class="eyebrow">TRACKED INSTRUMENTS</div><h2>Watchlist groups</h2><p class="subhead">Expand a sector or asset group.</p></div><div class="watch-actions"><span class="count-chip" id="watchCount">0 SYMBOLS</span><button class="text-button" id="refreshQuotes">↻ Refresh quotes</button></div></div>
           <div class="watchlist-groups" id="watchlistGroups"><div class="empty-state">Add your first symbol above to start your watchlists.</div></div>
           <p class="data-footnote" id="quoteUpdated">Quotes show their provider and timestamp when available.</p>
         </article>
         <details class="panel market-library-panel" id="schwabImportPanel">
-          <summary><span><b>Import &amp; reconcile watchlists</b><small>RO’Lyfe master export JSON · session only</small></span><span class="guide-summary-action">Open import +</span></summary>
-          <p class="subhead">Import a consolidated Schwab watchlist to compare it with the market library. No changes are made to saved favorites. This import does not upload the file or save it after the session; manually running a scan sends selected symbols to the market data provider.</p>
+          <summary><span><b>Import watchlists</b><small>RO’Lyfe master export JSON · session only</small></span><span class="guide-summary-action">Open import</span></summary>
+          <p class="subhead">Compare your Schwab export with the library. Import stays in this session and does not change favorites. Running a scan sends selected symbols to the data provider.</p>
           <label class="field-label"><span>MASTER WATCHLIST JSON</span><input id="schwabFile" type="file" accept=".json,application/json"></label>
           <p class="data-footnote" role="status" id="schwabImportStatus">No watchlist imported.</p>
           <button class="text-button" type="button" id="schwabClear">Clear imported data</button>
@@ -157,19 +173,19 @@
           </div>
         </details>
         <details class="panel market-library-panel" id="marketLibraryPanel">
-          <summary><span><b>RTIC Market Library</b><small>76 stocks &amp; ETFs · 50 crypto pairs · 126 total</small></span><span class="guide-summary-action">Browse library +</span></summary>
+          <summary><span><b>RTIC Market Library</b><small>76 stocks &amp; ETFs · 50 crypto pairs · 126 total</small></span><span class="guide-summary-action">Browse library</span></summary>
           <div class="market-library-tools">
             <label class="library-search"><span>SEARCH SYMBOL OR COMPANY</span><input id="marketLibrarySearch" type="search" placeholder="Search NVDA, Apple, Bitcoin…"></label>
             <label class="library-filter"><span>ASSET TYPE</span><select id="marketLibraryFilter"><option value="all">All assets</option><option value="Stock">Stocks only</option><option value="ETF">ETFs only</option><option value="Crypto">Crypto only</option></select></label>
             <label class="library-filter"><span>SECTOR / THEME</span><select id="marketLibrarySector"><option value="all">All sectors & themes</option></select></label>
           </div>
-          <p class="data-footnote" id="marketLibraryStatus">Select Open chart to study any library symbol. Add to My Watchlist to include it in your personal favorites and quote refresh.</p>
+          <p class="data-footnote" id="marketLibraryStatus">Open any symbol on the chart or add it to favorites.</p>
           <div class="market-library-list" id="marketLibraryResults"></div>
         </details>
         <div id="primaryChartHome" hidden></div>
               <article class="panel chart-panel" id="primaryChartPanel">
           <div class="panel-head chart-panel-heading">
-            <div><div class="eyebrow">PRICE ACTION</div><h2>Multi-timeframe chart</h2><div class="watch-actions"><button id="chartPresetStandard" class="secondary-btn" type="button" aria-pressed="false">Standard chart</button><button id="chartPresetRL" class="secondary-btn" type="button" aria-pressed="true">RO’Lyfe RL chart</button><button id="rlGuideFromChart" class="text-button" type="button">Atlas step-by-step guide ↗</button><button id="execChartBackTicket" class="secondary-btn" type="button" hidden>Paper ticket ↓</button></div></div>
+            <div><div class="eyebrow">PRICE ACTION</div><h2>Market chart</h2><div class="watch-actions"><button id="chartPresetStandard" class="secondary-btn" type="button" aria-pressed="false">Standard chart</button><button id="chartPresetRL" class="secondary-btn" type="button" aria-pressed="true">RO’Lyfe RL chart</button><button id="rlGuideFromChart" class="text-button" type="button">Atlas guide ↗</button><button id="execChartBackTicket" class="secondary-btn" type="button" hidden>Paper ticket ↓</button></div></div>
             <div class="chart-selects">
               <label class="chart-control"><span>CHART SYMBOL</span><select id="chartSymbol" aria-label="Chart symbol"><option value="">Select a watchlist symbol</option></select></label>
               <label class="chart-control"><span>CHART STYLE</span><select id="chartStyle" aria-label="Chart style"><option value="candles">Candles</option><option value="heikin">Heikin-Ashi</option><option value="line">Line</option></select></label>
@@ -195,12 +211,13 @@
             </div></details>
           </div>
           <div class="chart-status" id="chartStatus">Select a symbol to load verified historical candles.</div>
-          <div class="chart-interaction-hint">ON-CHART CONTROLS · Drag to pan · Pinch or wheel to zoom · Tap chart for crosshair/OHLC · Reset to latest</div>
-          <div class="chart-theme-row"><label for="chartTheme">CHART GLOW THEME</label><select id="chartTheme"><option value="emerald">RO’Lyfe Emerald</option><option value="ocean">Ocean Pulse</option><option value="quantum">Purple Quantum</option><option value="gold">Golden Bull</option><option value="crimson">Crimson Velocity</option></select><span id="crosshairReadout" aria-live="polite">Tap or hover a candle to inspect OHLC</span></div>
+          <div class="chart-interaction-hint">Drag to pan · Pinch/scroll to zoom · Tap for OHLC</div>
+          <div class="chart-theme-row"><label for="chartTheme">Chart theme</label><select id="chartTheme"><option value="emerald">RO’Lyfe Emerald</option><option value="ocean">Ocean Pulse</option><option value="quantum">Purple Quantum</option><option value="gold">Golden Bull</option><option value="crimson">Crimson Velocity</option></select><span id="crosshairReadout" aria-live="polite">Tap a candle to inspect OHLC</span></div>
+          <div class="chart-view-actions" aria-label="Chart view controls"><button class="secondary-btn" id="chartFocus" type="button" aria-pressed="false">Focus chart</button><button class="text-button" id="zoomIn" type="button">Zoom +</button><button class="text-button" id="zoomOut" type="button">Zoom −</button><button class="text-button" id="zoomReset" type="button">Reset zoom</button><button class="text-button" id="chartAtlasQuick" type="button">Ask Atlas</button><button class="secondary-btn" id="chartRLQuick" type="button">RL setup ↓</button></div>
           <div class="chart-canvas-wrap"><canvas id="priceChart" aria-label="Historical candlestick chart"></canvas></div>
           <section class="rl-pullback-panel" id="rlPullbackPanel">
             <div class="rl-pullback-head">
-              <div><div class="eyebrow">RO’LYFE SYSTEM · RL PULLBACK</div><h3>Pullback setup builder</h3><p>Read EMA 200 trend, EMA 20 / 50 alignment, VWAP position, EMA 20 pullback/reclaim or rejection, RSI, MACD, Stochastic and HMA 32 on the selected chart.</p></div>
+              <div><div class="eyebrow">RO’LYFE SYSTEM · RL PULLBACK</div><h3>RL Pullback setup</h3><p>Review trend, pullback and momentum using EMA 20/50/200, VWAP, RSI, MACD, Stochastic and HMA 32.</p></div>
               <span class="rl-signal-badge" id="rlSignalBadge" data-state="mixed">WAITING FOR CHART DATA</span>
             </div>
             <div class="rl-signal-grid">
@@ -212,27 +229,27 @@
             <div class="rl-setup-grid">
               <label>DIRECTION<select id="rlSetupSide"><option value="Auto" selected>Auto · RL trend bias</option><option value="Long">Long / Bullish</option><option value="Short">Short / Bearish</option></select></label>
               <label>PLANNED ENTRY<input id="rlEntryPrice" type="number" min="0.000001" step="any" placeholder="Enter your price"></label>
-              <label>STOP DISTANCE (%)<input id="rlStopPct" type="number" min="0.01" max="99.99" step="0.01" value="1" required><small>Presets: 1 · 2 · 3 · 5 · 7 · 10 · 15 · 20 · 25 · 30 · Custom</small></label>
+              <div class="desk-preset-field"><label for="rlStopPct">Stop distance (%)</label><select id="rlStopPreset" class="desk-preset" aria-label="Stop distance preset"><option value="1" selected>1%</option><option value="2">2%</option><option value="3">3%</option><option value="5">5%</option><option value="7">7%</option><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option><option value="25">25%</option><option value="30">30%</option><option value="custom">Custom</option></select><input id="rlStopPct" type="number" min="0.01" max="99.99" step="0.01" inputmode="decimal" value="1" required aria-label="Custom stop distance (%)"></div>
               <label>TARGET REWARD<select id="rlTargetR"><option value="1">1R</option><option value="1.5">1.5R</option><option value="2" selected>2R</option><option value="3">3R</option><option value="4">4R</option><option value="5">5R</option></select></label>
-              <label>ACCOUNT SIZE ($)<input id="rlAccountSize" type="number" min="1" step="0.01" value="10000"></label>
-              <label>ACCOUNT RISK (%)<input id="rlAccountRisk" type="number" min="0.01" max="100" step="0.01" value="1"></label>
+              <label>EXAMPLE ACCOUNT ($)<input id="rlAccountSize" type="number" min="1" step="0.01" value="10000"></label>
+              <div class="desk-preset-field"><label for="rlAccountRisk">Account risk (%)</label><select id="rlRiskPreset" class="desk-preset" aria-label="Account risk preset"><option value="0.25">0.25%</option><option value="0.5">0.5%</option><option value="1" selected>1%</option><option value="2">2%</option><option value="3">3%</option><option value="custom">Custom</option></select><input id="rlAccountRisk" type="number" min="0.01" max="100" step="0.01" inputmode="decimal" value="1" aria-label="Custom account risk (%)"></div>
             </div>
-            <p class="rl-entry-source" id="rlEntrySource">Stop distance defaults to 1% of entry. Account risk defaults to 1% of account; these are two different settings. Optional inputs are editable; the RL indicator itself is a chart signal, while the setup builder adds Entry, Stop and target levels.</p>
+            <p class="rl-entry-source" id="rlEntrySource">Paper example: 1% stop distance, 1% account risk, 2R target. Edit each independently. Entry, stop and target are planning levels.</p>
             <div class="rl-action-row">
               <button class="secondary-btn" id="rlIndicatorToggle" type="button">RL Pullback indicator: ON</button>
-              <button class="text-button" id="rlUseMarketPrice" type="button">Use latest verified price</button>
-              <button class="primary-btn" id="rlBuildSetup" type="button">Build setup + mark chart</button>
-              <button class="secondary-btn" id="rlAtlasReview" type="button">Ask Atlas to review</button>
+              <button class="text-button" id="rlUseMarketPrice" type="button">Use verified price</button>
+              <button class="primary-btn" id="rlBuildSetup" type="button">Build setup</button>
+              <button class="secondary-btn" id="rlAtlasReview" type="button">Ask Atlas</button>
             </div>
-            <div class="rl-setup-output" id="rlSetupOutput">No setup built yet. Enter your planned entry and build the setup to mark Entry, Stop, and Target on the chart.</div>
+            <div class="rl-setup-output" id="rlSetupOutput">Enter a planned entry, then build the setup to mark entry, stop and target.</div>
             <p class="form-error" id="rlSetupMessage" role="status"></p>
             <div class="rl-output-actions">
-              <button class="primary-btn" id="rlPullbackSnapshot" type="button" disabled>Download RL setup snapshot ↓</button>
-              <button class="secondary-btn" id="rlOpenPlanner" type="button" disabled>Open in Trade Planner</button>
-              <button class="secondary-btn" id="rlLogSimulation" type="button" disabled>Log RL simulation to Paper Journal</button>
+              <button class="primary-btn" id="rlPullbackSnapshot" type="button" disabled>Save snapshot ↓</button>
+              <button class="secondary-btn" id="rlOpenPlanner" type="button" disabled>Open planner</button>
+              <button class="secondary-btn" id="rlLogSimulation" type="button" disabled>Log paper setup</button>
               <button class="text-button" id="rlClearSetup" type="button" disabled>Clear setup</button>
             </div>
-            <p class="data-footnote">Confluence is a transparent rule score, not a statistical win probability or price prediction. Stops/targets are planning levels only; verify liquidity, spread, quote time and your own invalidation before any decision.</p>
+            <p class="data-footnote">Confluence is a rule score, not a win probability or forecast. Verify liquidity, spread, quote time and invalidation; paper planning only.</p>
           </section>
           <div class="chart-indicator-panes">
             <section class="chart-indicator-pane" id="rsiPane" hidden><header><b>RSI 14</b><span id="rsiValue">—</span></header><canvas id="rsiChart" aria-label="RSI indicator chart"></canvas></section>
@@ -242,7 +259,7 @@
           <div class="chart-replay" id="chartReplay">
             <div class="replay-head"><b>HISTORICAL REPLAY</b><span id="replayDate">Live end of loaded history</span><button class="secondary-btn" id="replayToggle" type="button">▶ Play</button></div>
             <input id="replaySlider" type="range" min="0" max="0" value="0" step="1" aria-label="Historical replay position" disabled>
-            <div class="replay-foot"><span id="replayProgress">0 / 0 bars</span><label>Speed <select id="replaySpeed"><option value="1200">0.5×</option><option value="600" selected>1×</option><option value="300">2×</option><option value="150">4×</option></select></label><button class="secondary-btn future-bars-open" id="futureBarsOpen" type="button">＋ Future Bars</button><button class="text-button" id="zoomIn" type="button">Zoom +</button><button class="text-button" id="zoomOut" type="button">Zoom −</button><button class="text-button" id="zoomReset" type="button">Reset zoom</button><button class="text-button" id="chartSnapshot" type="button">Snapshot ↓</button><button class="text-button" id="replayReset" type="button">Reset to latest</button></div>
+            <div class="replay-foot"><span id="replayProgress">0 / 0 bars</span><label>Speed <select id="replaySpeed"><option value="1200">0.5×</option><option value="600" selected>1×</option><option value="300">2×</option><option value="150">4×</option></select></label><button class="secondary-btn future-bars-open" id="futureBarsOpen" type="button">＋ Future Bars</button><button class="text-button" id="chartSnapshot" type="button">Snapshot ↓</button><button class="text-button" id="replayReset" type="button">Reset to latest</button></div>
           </div>
           <dialog class="future-plan-dialog" id="futurePlanDialog" aria-labelledby="futurePlanTitle">
             <form id="futurePlanForm" class="future-plan-form">
@@ -310,10 +327,10 @@
             </form>
           </dialog>
           <section class="future-plan-shelf" id="futurePlanNotebook">
-            <div class="future-plan-shelf-head"><div><div class="eyebrow">HISTORICAL PRACTICE NOTEBOOK</div><h3>Saved entries for this chart</h3><p>Save setups at different replay candles. Return to a candle later, inspect its actual next bars, and compare the result with your original reasoning.</p></div><span id="futurePlanCountBadge">0 SAVED</span></div>
+            <div class="future-plan-shelf-head"><div><div class="eyebrow">HISTORICAL PRACTICE NOTEBOOK</div><h3>Saved replay setups</h3><p>Save a historical setup and compare it with actual later candles.</p></div><span id="futurePlanCountBadge">0 SAVED</span></div>
             <div id="futurePlanShelf" class="future-plan-shelf-body"><div class="future-plan-empty">Choose a symbol, pause historical replay, and save your first study setup.</div></div>
             <details class="future-learning-guide">
-              <summary>How to use RO’Lyfe Future Trading · step-by-step</summary>
+              <summary>Replay practice guide</summary>
               <div class="future-learning-steps">
                 <p><b>1 · Pick the market and timeframe.</b> Load a symbol and provider-sourced history. Start with a timeframe you understand; use the same timeframe while reviewing a setup.</p>
                 <p><b>2 · Find a decision candle.</b> Drag the Historical Replay slider to any earlier candle. Pause there. Study the candle close, EMA 20 / 50 / 200, VWAP, RSI, MACD, Stochastic, HMA 32 and the RL Pullback checklist where available.</p>
@@ -328,15 +345,15 @@
           </section>
           <div class="market-insight-grid">
             <article class="market-health-card">
-              <div class="eyebrow">TECHNICAL HEALTH · SELECTED SYMBOL</div><h3>Market health gauge</h3>
+              <div class="eyebrow">TECHNICAL HEALTH · SELECTED SYMBOL</div><h3>Technical health</h3>
               <div class="health-gauge-wrap"><div class="health-gauge" id="healthGauge"><div><strong id="healthScore">—</strong><small>/ 100</small></div></div><div class="health-copy"><b id="healthLabel">Waiting for chart data</b><span id="healthCoverage">No score until provider candles load.</span></div></div>
               <div class="health-signals" id="healthSignals"><span>EMA alignment · RSI · MACD · VWAP · volume</span></div>
-              <p class="data-footnote">A transparent technical-condition score for this symbol and timeframe, not a market-wide breadth index, forecast, or trade signal. Missing inputs are excluded and coverage is shown.</p>
+              <p class="data-footnote">Rule score for this symbol and timeframe only. Missing inputs are excluded; not a forecast or trade signal.</p>
             </article>
             <article class="fundamentals-card">
               <div class="eyebrow">COMPANY FUNDAMENTALS</div><h3>CAPEX &amp; cash flow</h3>
               <div class="fundamental-meta"><span id="fundamentalSymbol">Select a stock or ETF</span><div><select id="fundamentalPeriod" aria-label="Financial period"><option value="quarterly" selected>Quarterly</option><option value="annual">Annual</option></select><button class="text-button" id="loadFundamentals" type="button">Load financials ↻</button><button class="text-button" id="exportFundamentals" type="button">Export CSV ↓</button></div></div>
-              <div id="companyDescription" class="company-description">Company description and reported cash-flow statements appear here when the provider returns them.</div>
+              <div id="companyDescription" class="company-description">Load reported company financials.</div>
               <div class="fundamental-chart-wrap"><canvas id="fundamentalsChart" aria-label="Operating cash flow, capital expenditures and free cash flow chart"></canvas></div>
               <div class="table-wrap fundamental-table-wrap"><table><thead><tr><th>PERIOD</th><th>OPERATING CASH FLOW</th><th>CAPEX</th><th>FREE CASH FLOW</th></tr></thead><tbody id="fundamentalsBody"><tr><td colspan="4" class="empty-cell">No company financials loaded.</td></tr></tbody></table></div>
               <p class="data-footnote" id="fundamentalStatus">CAPEX is shown as a positive cash outflow. Free cash flow = operating cash flow − CAPEX. Source and fiscal periods are provider-reported.</p>
@@ -346,7 +363,7 @@
         </article>
         <section class="panel" id="futuresBiasPanel" data-rol-futures-bias></section>
         <details class="panel tv-news-panel" id="tradingViewNewsPanel" open>
-          <summary class="tv-news-summary"><span><span class="eyebrow">MARKET HEADLINES · TRADINGVIEW</span><strong>Top Stories</strong><small>Market-wide headlines across stocks, crypto, currencies and indices.</small></span><span class="guide-summary-action">Collapse / expand</span></summary>
+          <summary class="tv-news-summary"><span><span class="eyebrow">MARKET HEADLINES · TRADINGVIEW</span><strong>Top Stories</strong><small>Stocks, crypto, currencies and indices.</small></span><span class="guide-summary-action">Collapse / expand</span></summary>
           <div class="tv-news-frame-wrap"><div class="tradingview-widget-container tv-news-widget">
             <div class="tradingview-widget-container__widget"></div>
             <div class="tv-news-attribution"><a href="https://www.tradingview.com/news/" target="_blank" rel="noopener">TradingView News</a> · Headlines open on TradingView.</div>
@@ -362,7 +379,7 @@
             }
             </script>
           </div></div>
-          <p class="data-footnote">TradingView supplies and updates this external news feed. Availability and headline coverage depend on TradingView and its news providers. This panel does not create trading signals.</p>
+          <p class="data-footnote">External TradingView headlines; coverage may vary. Not a trade signal.</p>
         </details>
         <article class="panel study-chart-panel" id="studyChartPanel" hidden>
           <div class="panel-head chart-panel-heading">
@@ -380,13 +397,13 @@
         </article>
         <article class="panel scanner-panel" id="scannerPanel">
           <div class="panel-head"><div><div class="eyebrow">TECHNICAL DISCOVERY</div><h2>Watchlist scanner</h2></div><div class="scanner-actions"><select id="scanAsset"><option value="watchlist">My Watchlist</option><option value="all">All RTIC symbols · 126</option><option value="stocks">Stocks + ETFs · 76</option><option value="etfs">ETFs only · 7</option><option value="crypto">Crypto · 50</option></select><button class="primary-btn" id="runScanner">Run scan</button></div></div>
-          <p class="subhead scanner-copy">Scan your watchlist, all available symbols, or any sector/theme group for RSI, relative volume, MACD, ADX, VWAP and moving-average position. Missing provider fields remain blank (—); above/below is not a crossing alert.</p>
+          <p class="subhead scanner-copy">Scan RSI, relative volume, MACD, ADX, VWAP and moving averages. — means unavailable; above/below is not a crossing.</p>
           <div class="table-wrap"><table><thead><tr><th>SYMBOL</th><th>PRICE</th><th>RSI 14</th><th>REL VOL</th><th>MACD HIST</th><th>ADX 14</th><th>VWAP</th><th>SMA 20</th><th>SMA 50</th><th>SMA 200</th><th>CHART</th></tr></thead><tbody id="scannerBody"><tr><td colspan="11" class="empty-cell">Choose a scan universe and run a scan.</td></tr></tbody></table></div>
           <p class="data-footnote" id="scannerStatus">Scanner access depends on the Tickerbot provider entitlement configured server-side.</p>
         </article>
         <details class="panel market-library-panel" id="rlUniversePanel">
-          <summary><span><b>RL Setup Universe</b><small>Original RL strategy · manual provider candle research</small></span><span class="guide-summary-action">Open RL universe +</span></summary>
-          <p class="subhead">Evaluate EMA 20/50/200, VWAP, the pullback/reclaim or rejection, RSI, MACD, Stochastic and HMA 32 using the same RL rule engine as the chart. Run up to five symbols per request; this is not a recommendation or background alert.</p>
+          <summary><span><b>RL Setup Universe</b><small>RL rule-based research</small></span><span class="guide-summary-action">Open RL universe</span></summary>
+          <p class="subhead">Scan up to five symbols at a time with the chart’s RL rules. Manual research only; not recommendations or automatic alerts.</p>
           <div class="market-library-tools">
             <label class="library-filter"><span>WATCH UNIVERSE</span><select id="rlUniverseSource"><option value="all">Complete RL library · 126</option><option value="stocks">Stocks &amp; ETFs</option><option value="crypto">Crypto</option><option value="favorites">My favorites</option><option value="imported">Selected imported batch</option></select></label>
             <label class="library-filter"><span>TIMEFRAME</span><select id="rlUniverseInterval"><option value="1d">Daily</option><option value="4h">4H</option><option value="1h">1H</option><option value="15m">15M</option><option value="5m">5M</option></select></label>
@@ -399,7 +416,7 @@
           <p class="data-footnote">Minimum 200 valid candles. Partial current candles, delayed data and provider limits can affect the result. Futures use their separate contract history and risk planner.</p>
         </details>
         <details class="scanner-directory-panel" id="scannerDirectory">
-          <summary><span><b>Optional Scanner Directory</b><small>Open the other RO’Lyfe scanner engines in a separate page or an embedded panel</small></span><span class="guide-summary-action">Open tools +</span></summary>
+          <summary><span><b>Scanner directory</b><small>Open other RO’Lyfe scanner engines</small></span><span class="guide-summary-action">Open tools</span></summary>
           <div class="scanner-directory-links">
             <a href="https://rolrichman.github.io/RO-Lyfe-Live-Sports-Center/?embed=market-lab" target="_blank" rel="noopener">Sector Scanner + Chart Lab · 17 sectors ↗</a>
             <a href="https://rolrichman.github.io/RO-Lyfe-Tactical-Intelligence-Center-/" target="_blank" rel="noopener">Tactical Intelligence RTIC Scanner ↗</a>
@@ -483,15 +500,15 @@
       </section>
 
       <section class="page" id="view-execution">
-        <div class="page-heading"><div class="eyebrow">PERSONAL EXECUTION · PAPER MODE</div><h1>Work the chart<span>.</span></h1><p class="subhead">Select a stock or ETF for listed options quotes, or a cryptocurrency for its spot quote and price levels. All order activity remains paper-only.</p></div>
+        <div class="page-heading"><div class="eyebrow">PERSONAL EXECUTION · PAPER MODE</div><h1>Work the chart<span>.</span></h1><p class="subhead">Study shares, options and crypto price levels. Paper execution only.</p></div>
         <div class="execution-warning"><b>SIMULATION ONLY</b><span>No brokerage orders are sent. Quotes are provider snapshots and may be delayed or unavailable.</span></div>
         <article class="panel" id="execChartControls">
           <div class="panel-head"><div><h2>Execution chart</h2><p class="subhead">Use the same underlying and RL setup beside your paper ticket.</p></div></div>
-          <div class="watch-actions"><button class="secondary-btn" id="execRLChartToggle" type="button" aria-expanded="false" aria-controls="executionChartSlot">Open RO’Lyfe RL chart</button><button class="text-button" id="execStandardChart" type="button">Standard chart</button><button class="text-button" id="execOpenRLUniverse" type="button">RL Setup Universe ↗</button></div>
+          <div class="watch-actions"><button class="secondary-btn" id="execRLChartToggle" type="button" aria-controls="executionChartSlot" aria-pressed="true">RO’Lyfe RL chart</button><button class="secondary-btn" id="execStandardChart" type="button" aria-controls="executionChartSlot" aria-pressed="false">Standard chart</button><button class="text-button" id="execCloseChart" type="button" hidden>Close chart</button><button class="text-button" id="execOpenRLUniverse" type="button">RL Setup Universe ↗</button></div>
           <p class="data-footnote">The chart analyzes the underlying, not the selected option contract premium. Futures contract sizing stays in the futures risk planner.</p>
         </article>
         <details class="panel market-library-panel" id="rlLearningGuide">
-          <summary><span><b>Atlas · RL step-by-step guide</b><small>Example, explanation, positioning and simulated execution</small></span><span class="guide-summary-action">Start learning +</span></summary>
+          <summary><span><b>Atlas · RL step-by-step guide</b><small>Example, explanation, positioning and simulated execution</small></span><span class="guide-summary-action">Start learning</span></summary>
           <p class="subhead">Education only. The guide uses fictional prices and conditional scenarios; no recommendations, predictions or broker orders.</p>
           <label class="field-label"><span>FICTIONAL EXAMPLE DIRECTION</span><select id="rlGuideSide"><option value="Long">Long example</option><option value="Short">Short example</option></select></label>
           <p class="data-footnote" id="rlGuideProgress"></p><h3 id="rlGuideTitle"></h3><p id="rlGuideDescription"></p>
@@ -584,14 +601,6 @@
   </div>
 
   <datalist id="marketSymbolSuggestions"></datalist>
-  <div class="instrument-floater" id="instrumentFloater" hidden>
-    <button type="button" class="instrument-float-main" id="instrumentFloatOpen" aria-haspopup="dialog" aria-controls="instrumentPicker">
-      <span class="instrument-float-kicker">ACTIVE INSTRUMENT · PICKER</span>
-      <span class="instrument-float-mainline"><b id="instrumentFloatSymbol">Choose symbol</b><strong id="instrumentFloatPrice">—</strong></span>
-      <small id="instrumentFloatChange">Stocks · ETFs · Crypto · 126 symbols</small>
-    </button>
-    <button type="button" class="instrument-float-search" id="instrumentFloatBrowse" aria-label="Browse symbols">⌕</button>
-  </div>
   <div class="instrument-picker-backdrop" id="instrumentPickerBackdrop" hidden>
     <section class="instrument-picker" id="instrumentPicker" role="dialog" aria-modal="true" aria-labelledby="instrumentPickerTitle">
       <header class="instrument-picker-head"><div><div class="eyebrow">RO’LYFE GLOBAL SYMBOL ENGINE</div><h2 id="instrumentPickerTitle">Select instrument</h2><p>One active symbol follows you across the desk.</p></div><button type="button" id="instrumentPickerClose" aria-label="Close symbol picker">×</button></header>
@@ -616,7 +625,6 @@
       </div>
     </section>
   </div>
-  <button class="atlas-fab" id="atlasToggle" aria-label="Open Atlas assistant" aria-controls="atlasPanel" aria-expanded="false" hidden>✳ <span>ATLAS</span></button>
   <aside class="atlas-panel" id="atlasPanel" aria-label="Atlas assistant" aria-modal="false" hidden><div class="atlas-head"><div><b>✳ Atlas Universal</b><small>RO’Lyfe Trading Co-Pilot</small></div><button id="atlasClose" aria-label="Close Atlas">×</button></div><div class="atlas-tools"><button type="button" id="atlasExecute" class="atlas-tool-primary">▶ Guided Review</button><button type="button" id="atlasFollow" class="atlas-tool-toggle" aria-pressed="false">Follow Along: Off</button><button type="button" id="atlasVoice" class="atlas-tool-toggle" aria-pressed="false">🎙 Talk to Atlas</button><button type="button" id="atlasSpeak" class="atlas-tool-toggle" aria-pressed="true">🔊 Voice: On</button></div><div class="atlas-voice-controls"><label>ASSISTANT MODE<select id="atlasMode"><option value="coach">Trading Coach</option><option value="analyst">Market Analyst</option><option value="professor">Professor · Explain step by step</option></select></label><label>DEVICE VOICE<select id="atlasVoiceSelect" data-no-translate="true"><option value="auto">Automatic · match page language</option></select></label><label class="atlas-volume-label"><span>VOICE VOLUME <output id="atlasVoiceVolumeValue">65%</output></span><input id="atlasVoiceVolume" type="range" min="0" max="100" step="5" value="65"></label><div class="atlas-playback-actions"><button type="button" id="atlasReplay">↻ Replay last reply</button><button type="button" id="atlasStop">■ Stop voice</button></div></div><div class="atlas-body" id="atlasConversation" aria-live="polite"><div class="atlas-message" data-no-translate="true">Atlas AI is ready. Ask about the selected instrument, chart, verified quotes, indicators or your risk plan.</div><div class="atlas-message muted" data-no-translate="true">Research and paper-planning only. Atlas does not place brokerage orders.</div></div><form class="atlas-form" id="atlasForm"><input id="atlasInput" maxlength="2400" placeholder="Ask Atlas about your setup…" aria-label="Ask Atlas" required><button type="submit" id="atlasSend">Send</button></form><div class="atlas-foot"><span id="atlasStatus">ATLAS LOCAL GUIDE · CLOUD AI PAUSED</span><small id="atlasVoiceStatus">Voice features depend on browser and device support.</small></div></aside>
   <script src="shared/futures-bias.js?v=20261124-1"></script>
   <script src="shared/futures-bias-widget.js?v=20261124-2"></script>
@@ -637,5 +645,6 @@
   <script src="tradingview-news.js" defer></script>
 
 <script src="https://rolrichman.github.io/rolyfe-emg/mister-l-launcher.js?v=1" defer></script>
-<script>(()=>{"use strict";if(document.getElementById("rolJamalDock"))return;const U="https://agent.jotform.com/019bdd1fe57172838101dccf3612b1e9e787",embed=U+"?embedMode=iframe&autofocus=0&background=1&shadow=1";const dock=document.createElement("details");dock.id="rolJamalDock";dock.innerHTML='<summary>✦ Ask Jamal · RO’Lyfe assistant</summary><p>Ask Jamal for guidance. This conversation is separate from your local assistant. Do not enter passwords or sensitive financial details.</p><div class="rj-actions"><button type="button" data-rj="start">Open Jamal here</button><button type="button" data-rj="close" hidden>Close conversation</button><a href="'+U+'" target="_blank" rel="noopener noreferrer">Open separately ↗</a></div><p data-rj="status" role="status"></p><iframe title="Jamal — RO’Lyfe assistant" hidden allow="fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>';const style=document.createElement("style");style.textContent="#rolJamalDock{box-sizing:border-box;min-width:0;max-width:100%;margin:12px 0;padding:12px;border:1px solid currentColor;border-radius:12px}#rolJamalDock summary{cursor:pointer;font-weight:700}#rolJamalDock .rj-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#rolJamalDock button{min-height:44px}#rolJamalDock iframe{display:block;width:100%;height:clamp(420px,75dvh,850px);border:0;border-radius:10px;background:#fff}#rolJamalDock [hidden]{display:none!important}";document.head.append(style);const sport=document.getElementById("sportsAgent"),main=document.querySelector("main");if(sport)sport.after(dock);else if(main)main.prepend(dock);else document.body.prepend(dock);const frame=dock.querySelector("iframe"),status=dock.querySelector("[data-rj=status]"),close=dock.querySelector("[data-rj=close]");function stop(){frame.removeAttribute("src");frame.hidden=true;close.hidden=true;status.textContent="Conversation closed."}function open(){dock.open=true;if(!navigator.onLine){status.textContent="Jamal needs an internet connection. You can still use your local tools.";return}if(!frame.hasAttribute("src"))frame.src=embed;frame.hidden=false;close.hidden=false;status.textContent="Use the separate link if this conversation does not load."}dock.querySelector("[data-rj=start]").onclick=open;close.onclick=()=>{stop();dock.open=false};dock.addEventListener("toggle",()=>{if(!dock.open&&frame.hasAttribute("src"))stop()});document.addEventListener("click",e=>{const a=e.target.closest?.("a[href]");if(!a||dock.contains(a)||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;try{const u=new URL(a.href);if((u.hostname==="agent.jotform.com"||u.hostname==="www.jotform.com")&&u.pathname.endsWith("/019bdd1fe57172838101dccf3612b1e9e787")){e.preventDefault();open();dock.scrollIntoView({block:"start",behavior:"smooth"})}}catch{}});window.addEventListener("pagehide",stop);window.ROLYFE_JAMAL={open:()=>{open();dock.scrollIntoView({block:"start",behavior:"smooth"})},close:()=>{stop();dock.open=false}}})();</script></body>
+<script src="desk-layout.js" defer></script>
+<script>(()=>{"use strict";if(document.getElementById("rolJamalDock"))return;const U="https://agent.jotform.com/019bdd1fe57172838101dccf3612b1e9e787",embed=U+"?embedMode=iframe&autofocus=0&background=1&shadow=1";const dock=document.createElement("details");dock.id="rolJamalDock";dock.innerHTML='<summary>✦ Ask Jamal</summary><p>Separate assistant. Do not share passwords or sensitive financial information.</p><div class="rj-actions"><button type="button" data-rj="start">Open Jamal here</button><button type="button" data-rj="close" hidden>Close conversation</button><a href="'+U+'" target="_blank" rel="noopener noreferrer">Open separately ↗</a></div><p data-rj="status" role="status"></p><iframe title="Jamal — RO’Lyfe assistant" hidden allow="fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>';const style=document.createElement("style");style.textContent="#rolJamalDock{box-sizing:border-box;min-width:0;max-width:100%;margin:12px 0;padding:12px;border:1px solid currentColor;border-radius:12px}#rolJamalDock summary{cursor:pointer;font-weight:700}#rolJamalDock .rj-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#rolJamalDock button{min-height:44px}#rolJamalDock iframe{display:block;width:100%;height:clamp(420px,75dvh,850px);border:0;border-radius:10px;background:#fff}#rolJamalDock [hidden]{display:none!important}";document.head.append(style);const host=document.getElementById("deskJamalSlot");if(host)host.append(dock);const frame=dock.querySelector("iframe"),status=dock.querySelector("[data-rj=status]"),close=dock.querySelector("[data-rj=close]");function stop(){frame.removeAttribute("src");frame.hidden=true;close.hidden=true;status.textContent="Conversation closed."}function open(){dock.open=true;if(!navigator.onLine){status.textContent="Jamal needs an internet connection. You can still use your local tools.";return}if(!frame.hasAttribute("src"))frame.src=embed;frame.hidden=false;close.hidden=false;status.textContent="Use the separate link if this conversation does not load."}dock.querySelector("[data-rj=start]").onclick=open;close.onclick=()=>{stop();dock.open=false};dock.addEventListener("toggle",()=>{if(!dock.open&&frame.hasAttribute("src"))stop()});document.addEventListener("click",e=>{const a=e.target.closest?.("a[href]");if(!a||dock.contains(a)||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;try{const u=new URL(a.href);if((u.hostname==="agent.jotform.com"||u.hostname==="www.jotform.com")&&u.pathname.endsWith("/019bdd1fe57172838101dccf3612b1e9e787")){e.preventDefault();open();dock.scrollIntoView({block:"start",behavior:"smooth"})}}catch{}});window.addEventListener("pagehide",stop);window.ROLYFE_JAMAL={open:()=>{open();dock.scrollIntoView({block:"start",behavior:"smooth"})},close:()=>{stop();dock.open=false}}})();</script></body>
 </html>
