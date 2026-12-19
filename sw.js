@@ -1,6 +1,6 @@
 /* RO’Lyfe Personal Trading Desk: offline app-shell cache.
    Live market data, Supabase sync/auth, external charts and AI remain online services. */
-const CACHE_NAME = "rolyfe-personal-desk-shell-v11";
+const CACHE_NAME = "rolyfe-personal-desk-shell-v12";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -14,6 +14,7 @@ const APP_SHELL = [
   "./setup-library.css",
   "./setup-library.js",
   "./app.js",
+  "./tradingview-chart.js",
   "./execution.js",
   "./market-metrics.js",
   "./future-bars.js",
@@ -23,6 +24,7 @@ const APP_SHELL = [
   "./rl-learning.js",
   "./shared/rolyfe-global-tools.js",
   "./shared/atlas-universal.js",
+  "./shared/futures-bias-widget.js",
   "./assets/rolyfe-mark.svg"
 ];
 self.addEventListener("install", event => {
