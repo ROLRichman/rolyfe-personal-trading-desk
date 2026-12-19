@@ -19,7 +19,7 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
   let userId = null, session = null, watchlist = [], journal = [], calendarEvents = [], currentPlan = null;
   let cloudReady = false, loadingUserId = null, loadedUserId = null;
   let importedScanBatch = [], schwabImport = null, scannerEpoch = 0, scannerAbort = null;
-  let executionChartOpen=false, chartLoadEpoch=0, chartLoadAbort=null, rlUniversePage=0, rlUniverseEpoch=0, rlUniverseAbort=null, rlUniverseResults=[], rlGuideStep=0;
+  let executionChartOpen=true, chartLoadEpoch=0, chartLoadAbort=null, rlUniversePage=0, rlUniverseEpoch=0, rlUniverseAbort=null, rlUniverseResults=[], rlGuideStep=0;
   let syncQueue = Promise.resolve();
   const knownCloud = { watchlist: new Set(), journal: new Set(), calendar: new Set() };
   const quoteCache = new Map();
@@ -115,7 +115,7 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
     $("appShell").hidden = !isAuthenticated;
     $("atlasToggle").hidden = !isAuthenticated;
     $("instrumentFloater").hidden = !isAuthenticated;
-    if (!isAuthenticated) closeInstrumentPicker();
+    if (!isAuthenticated) { closeInstrumentPicker(); setChartFocus(false); }
     document.documentElement.classList.toggle("desk-authenticated", isAuthenticated);
   }
   async function loadUserData() {
@@ -180,7 +180,7 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
     if (nextUserId !== userId) {
       schwabImport?.clear();
       chartLoadEpoch++;chartLoadAbort?.abort();
-      $("rlUniverseSource").value="all";clearRLUniverse();rlGuideStep=0;$("rlGuideSide").value="Long";renderRLGuide();executionChartOpen=false;dockExecutionChart(false);
+      $("rlUniverseSource").value="all";clearRLUniverse();rlGuideStep=0;$("rlGuideSide").value="Long";renderRLGuide();executionChartOpen=true;dockExecutionChart(false);
       scannerEpoch++;
       scannerAbort?.abort();
       if ($("runScanner")) { $("runScanner").disabled=false; $("runScanner").textContent="Run scan"; }
@@ -304,6 +304,9 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
     $("chartPresetRL").setAttribute("aria-pressed",String(rlPullbackEnabled));
     $("chartPresetStandard").setAttribute("aria-pressed",String(!rlPullbackEnabled));
     $("rlPullbackPanel").hidden=!rlPullbackEnabled;
+    const docked=$("primaryChartPanel").parentNode===$("executionChartSlot");
+    $("execRLChartToggle").setAttribute("aria-pressed",String(docked&&rlPullbackEnabled));
+    $("execStandardChart").setAttribute("aria-pressed",String(docked&&!rlPullbackEnabled));
   }
   function setStandardPreset(){
     rlPullbackEnabled=false;$("indicator-rl-pullback").checked=false;
@@ -316,8 +319,9 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
     if(open){slot.hidden=false;if(panel.parentNode!==slot)slot.append(panel);}
     else{if(panel.previousElementSibling!==home)home.after(panel);slot.hidden=true;}
     $("execChartBackTicket").hidden=!open;
-    toggle.setAttribute("aria-expanded",String(open));
-    toggle.textContent=open?"Close execution chart":"Open RO’Lyfe RL chart";
+    toggle.setAttribute("aria-pressed",String(open&&rlPullbackEnabled));
+    $("execStandardChart").setAttribute("aria-pressed",String(open&&!rlPullbackEnabled));
+    $("execCloseChart").hidden=!open;
   }
   function openExecutionChart(rl=true){
     executionChartOpen=true;go("execution");
@@ -325,8 +329,9 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
     requestAnimationFrame(()=>{$("primaryChartPanel").scrollIntoView({behavior:"smooth",block:"start"});redrawChartAndPanels();});
   }
   function scrollToPaperTicket(){
+    setChartFocus(false);
     const item=getMarketItem(selectedChartSymbol);const target=item?.type==="Crypto"?$("execCryptoSpotPanel"):item?.type==="Futures"?$("futuresRiskPanel"):item?$("execOptionsChainPanel"):$("execUnderlyingQuote");
-    target?.scrollIntoView({behavior:"smooth",block:"start"});
+    requestAnimationFrame(()=>target?.scrollIntoView({behavior:"smooth",block:"start"}));
   }
   function openRLGuide(){
     go("execution");$("rlLearningGuide").open=true;renderRLGuide();
@@ -419,6 +424,7 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
     finally{if(current()){rlUniverseAbort=null;refreshRLUniverse();}}
   }
   function go(view) {
+    setChartFocus(false,false);
     dockExecutionChart(view==="execution"&&executionChartOpen);
     document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === "view-" + view));
     document.querySelectorAll(".nav-link").forEach(b => b.classList.toggle("active", b.dataset.view === view));
@@ -430,12 +436,36 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
     });
   }
   document.querySelectorAll(".nav-link").forEach(b => b.addEventListener("click", () => {if(b.id!=="directoryNav")go(b.dataset.view);}));
+  function setChartFocus(active,restorePosition=true) {
+    const button=$("chartFocus"), panel=$("primaryChartPanel");
+    if(!button||!panel)return;
+    const wasActive=document.body.classList.contains("desk-chart-focus");
+    if(wasActive===active)return;
+    document.body.classList.toggle("desk-chart-focus",active);
+    button.setAttribute("aria-pressed",String(active));
+    button.textContent=active?"Exit focus":"Focus chart";
+    if(active){
+      $("sidebar").classList.remove("open");
+      $("scannerDock").classList.remove("open");
+      $("scannerDockToggle").classList.remove("active");
+      $("scannerDockToggle").setAttribute("aria-expanded","false");
+      window.scrollTo({top:0,behavior:"instant"});
+    }
+    requestAnimationFrame(()=>{
+      if(panel.getClientRects().length)redrawChartAndPanels();
+      if(!active&&restorePosition&&panel.getClientRects().length)button.scrollIntoView({block:"nearest"});
+    });
+  }
+  $("chartFocus").addEventListener("click",()=>setChartFocus(!document.body.classList.contains("desk-chart-focus")));
+  $("chartAtlasQuick").addEventListener("click",()=>setAtlasOpen(true));
+  $("chartRLQuick").addEventListener("click",()=>{enableRLPullbackIndicator();$("rlPullbackPanel").scrollIntoView({block:"start",behavior:"smooth"});});
+  document.addEventListener("keydown",event=>{
+    if(event.key==="Escape"&&document.body.classList.contains("desk-chart-focus")&&!document.querySelector("dialog[open]")&&$("atlasPanel").hidden&&$("instrumentPickerBackdrop").hidden){setChartFocus(false);$("chartFocus").focus();}
+  });
   $("chartPresetStandard").addEventListener("click",setStandardPreset);
   $("chartPresetRL").addEventListener("click",enableRLPullbackIndicator);
-  $("execRLChartToggle").addEventListener("click",()=>{
-    if(executionChartOpen){executionChartOpen=false;dockExecutionChart(false);}
-    else openExecutionChart(true);
-  });
+  $("execRLChartToggle").addEventListener("click",()=>openExecutionChart(true));
+  $("execCloseChart").addEventListener("click",()=>{executionChartOpen=false;dockExecutionChart(false);$("execRLChartToggle").focus();});
   $("execStandardChart").addEventListener("click",()=>openExecutionChart(false));
   $("execOpenRLUniverse").addEventListener("click",openRLUniverse);
   $("rlGuideFromChart").addEventListener("click",openRLGuide);
@@ -1327,11 +1357,11 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
   function updateReplayUI() {
     const slider=$("replaySlider");if(!slider)return;
     slider.min="0";slider.max=String(Math.max(0,currentBars.length-1));
-    slider.value=String(Math.max(0,replayIndex));
+    const count=replayIndex<0?currentBars.length:Math.min(currentBars.length,replayIndex+1);
+    slider.value=String(Math.max(0,count-1));
     slider.disabled=currentBars.length<2;
-    const count=replayIndex+1;
     $("replayProgress").textContent=count+" / "+currentBars.length+" bars";
-    $("replayDate").textContent=count?dateValue(currentBars[count-1].t).toLocaleString():"No replay data";
+    $("replayDate").textContent=count?dateValue(currentBars[count-1].t).toLocaleString():"Load chart history";
   }
   function renderRLPullbackSignal(signal) {
     currentRLPullback=signal;
@@ -1424,7 +1454,7 @@ import { rlExample, RL_LEARNING_STEPS } from "./rl-learning.js";
   $("replayToggle").addEventListener("click",()=>{
     if(replayTimer){stopReplay();return;}
     if(currentBars.length<2)return;
-    if(replayIndex>=currentBars.length-1)replayIndex=0;
+    if(replayIndex<0||replayIndex>=currentBars.length-1)replayIndex=0;
     $("replayToggle").textContent="Ⅱ Pause";
     replayTimer=setInterval(()=>{
       if(replayIndex<currentBars.length-1){replayIndex++;redrawChartAndPanels();}
